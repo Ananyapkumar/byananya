@@ -17,7 +17,7 @@ const AUTHOR = {
 
 // Topic slugs. Old posts use "tech" and "health"; they map onto the new ones.
 const TOPICS = {
-  'startup-news':   { label: 'India startup news', blurb: 'Who raised, what they\'re building, and the operations problems that come next.' },
+  'startup-news':   { label: 'Startup news', blurb: 'India first, then YC, Techstars and global startups: who raised, what they\'re building, and the operations problems that come next.' },
   'ai-automation':  { label: 'AI & automation',    blurb: 'Practical guides and new tools for running a team with AI and automation.' },
   'build-logs':     { label: 'Build logs',         blurb: 'What I built, how it works, and what broke on the way.' },
   'running-health': { label: 'Running & health',   blurb: 'Research I find fascinating on running, sleep, recovery and the brain.' },
@@ -104,7 +104,7 @@ const listing = (items, emptyText) => items.length
 // ---------- blog home ----------
 write('blog/index.html', head({
   title: 'Blog | byananya',
-  description: 'India startup news, AI automation guides, build logs and running notes by Ananya P Kumar.',
+  description: 'Startup news from India, YC and beyond, AI automation guides, build logs and running notes by Ananya P Kumar.',
   url: '/blog/',
   jsonld: { '@context': 'https://schema.org', '@type': 'Blog', name: 'byananya blog', url: SITE + '/blog/', author: { '@type': 'Person', name: AUTHOR.name, url: AUTHOR.url, sameAs: AUTHOR.sameAs } },
 }) + `
@@ -112,7 +112,7 @@ ${siteHead}
 <main class="wrap blog-home">
   <header class="blog-head">
     <h1>Blog<span>.</span></h1>
-    <p>India startup news with an operations lens, practical AI automation, and honest build logs. Two new posts a week.</p>
+    <p>Startup news from India, YC and beyond, with an operations lens, practical AI automation, and honest build logs. Two new posts a week.</p>
   </header>
   ${chips('')}
   ${listing(posts, 'First posts drop soon.')}
@@ -217,7 +217,7 @@ write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>
   <title>byananya blog</title>
   <link>${SITE}/blog/</link>
   <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>
-  <description>India startup news, AI automation guides, build logs and running notes by Ananya P Kumar.</description>
+  <description>Startup news from India, YC and beyond, AI automation guides, build logs and running notes by Ananya P Kumar.</description>
   <language>en-in</language>
 ${posts.slice(0, 30).map(p => `  <item>
     <title>${esc(p.title)}</title>
