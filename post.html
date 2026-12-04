@@ -3,65 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blog | by ananya</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%239a6b1f'/%3E%3C/svg%3E">
-<script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script src="assets/marked.min.js"></script>
-</head>
-<body>
-<div class="wrap narrow">
-  <header class="site-head" style="position:static;background:none;backdrop-filter:none">
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:1.25rem 0"><a class="wordmark" href="/">byananya<span>.</span></a>
-    <nav>
-      <a class="btn" href="/#hi">Say hi</a>
-    </nav></div>
-  </header>
-
-  <main class="post">
-    <a class="back" href="/#blog">All posts</a>
-    <header>
-      <h1 id="title">Loading</h1>
-      <p class="meta" id="meta"></p>
-    </header>
-    <div class="post-cover protected" id="cover" hidden></div>
-    <article class="prose" id="body"></article>
-    <p class="signoff">— ananya</p>
-  </main>
-
-  <footer class="site-foot"><span>© 2026 byananya</span><span>Designed and built by Ananya</span></footer>
-</div>
-
+<title>Blog | byananya</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://byananya.com/blog/">
 <script>
-(function () {
-  var slug = new URLSearchParams(location.search).get('p');
-  var title = document.getElementById('title'), meta = document.getElementById('meta');
-  var body = document.getElementById('body'), cover = document.getElementById('cover');
-  function fail(msg) { title.textContent = 'Post not found'; meta.textContent = ''; body.innerHTML = '<p>' + msg + ' <a href="/#blog">See all posts</a>.</p>'; }
-  if (!slug) return fail('This link is missing the post name.');
-  fetch('posts/index.json')
-    .then(function (r) { return r.json(); })
-    .then(function (posts) {
-      var p = posts.find(function (x) { return x.slug === slug; });
-      if (!p) throw new Error('missing');
-      title.textContent = p.title;
-      document.title = p.title + ' | by ananya';
-      meta.textContent = new Date(p.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) +
-        (p.topic === 'health' ? ', running and health' : ', AI, automation and software');
-      if (p.cover) {
-        cover.style.backgroundImage = 'url(' + p.cover + ')'; cover.hidden = false;
-        ['contextmenu', 'dragstart'].forEach(function (e) { cover.addEventListener(e, function (ev) { ev.preventDefault(); }); });
-      }
-      return fetch('posts/' + slug + '.md');
-    })
-    .then(function (r) { if (!r.ok) throw new Error('missing'); return r.text(); })
-    .then(function (md) { body.innerHTML = marked.parse(md); })
-    .catch(function () { fail('This post doesn’t exist or has moved.'); });
-})();
+// Old post links (post.html?p=slug) now live at /blog/slug/
+(function () { var s = new URLSearchParams(location.search).get('p'); location.replace(s ? '/blog/' + encodeURIComponent(s) + '/' : '/blog/'); })();
 </script>
-<script>/* anonymous visit count: no cookies, no personal data */(function(){try{var u='https://byananya-blog.ananyapkumar0710.workers.dev/hit',p=location.pathname+(location.pathname.indexOf('post.html')>-1?location.search:''),d=JSON.stringify({p:p,r:document.referrer});if(navigator.sendBeacon)navigator.sendBeacon(u,d);else fetch(u,{method:'POST',body:d,keepalive:true});}catch(e){}})();</script>
-</body>
+</head>
+<body><p style="font-family:sans-serif;padding:2rem">This post has moved. <a href="/blog/">Go to the blog</a>.</p></body>
 </html>

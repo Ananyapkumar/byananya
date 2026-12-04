@@ -17,7 +17,7 @@
   <div class="wrap">
     <a class="wordmark" href="/">byananya<span>.</span></a>
     <nav class="nav" aria-label="Main">
-      <a href="#work">Work</a><a href="#about">About</a><a href="#stack">Stack</a><a href="#blog">Blog</a>
+      <a href="#work">Work</a><a href="#about">About</a><a href="#stack">Stack</a><a href="/blog/">Blog</a>
     </nav>
     <div class="head-actions">
       <button class="theme" id="theme" aria-label="Switch between light and dark mode">
@@ -225,7 +225,7 @@
   <section class="block" id="blog" aria-labelledby="blog-h">
     <div class="sec-head"><h2 id="blog-h">Blog<span>.</span></h2><p>Swipe through posts on AI, automation and software. Running and health posts are one tap away.</p></div>
     <div class="filters" role="group" aria-label="Filter posts">
-      <button aria-pressed="true" data-p="tech">AI, automation and software</button><button aria-pressed="false" data-p="health">Running and health</button>
+      <button aria-pressed="true" data-p="tech">Startups, AI and automation</button><button aria-pressed="false" data-p="health">Running and health</button>
     </div>
     <div class="carousel" style="margin-top:1.5rem">
       <ul class="track post-track" id="posts"></ul>
@@ -237,6 +237,7 @@
         </div>
       </div>
     </div>
+    <a class="all-posts" href="/blog/">See all posts →</a>
   </section>
 
   <section class="contact" id="hi" aria-labelledby="hi-h">
@@ -344,19 +345,20 @@ document.querySelectorAll('.protected[data-src]').forEach(function (el) {
 // Blog cards with topic filter, read from posts/index.json
 (function () {
   var list = document.getElementById('posts'), all = [], current = 'tech';
-  var label = { tech: 'AI and automation', health: 'Running and health' };
+  var label = { tech: 'Startups and AI', health: 'Running and health' };
   var empty = { tech: 'First post drops soon.', health: 'The first running and health post is on its way.' };
   var esc = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var btns = document.querySelectorAll('[data-p]');
   function render() {
-    var items = all.filter(function (p) { return (p.topic || 'tech') === current; });
+    var group = function (p) { return (p.topic === 'health' || p.topic === 'running-health') ? 'health' : 'tech'; };
+    var items = all.filter(function (p) { return group(p) === current; });
     if (!items.length) { list.innerHTML = '<li class="empty">' + empty[current] + '</li>'; bsync(); return; }
     list.innerHTML = items.map(function (p) {
-      var k = p.topic || 'tech';
+      var k = group(p);
       var d = new Date(p.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-      var cover = p.cover ? '<span class="cover" style="background-image:url(' + esc(p.cover) + ')">'
+      var cover = p.cover ? '<span class="cover" style="background-image:url(/' + esc(String(p.cover).replace(/^\/+/, '')) + ')">'
                           : '<span class="cover fallback' + (k === 'health' ? ' health' : '') + '">' + esc((p.title || '?').charAt(0));
-      return '<li class="post-card"><a href="post.html?p=' + encodeURIComponent(p.slug) + '">' + cover + '<span class="pill">' + label[k] + '</span></span>' +
+      return '<li class="post-card"><a href="/blog/' + encodeURIComponent(p.slug) + '/">' + cover + '<span class="pill">' + label[k] + '</span></span>' +
         '<span class="meta"><time datetime="' + esc(p.date) + '">' + d + '</time><span class="t">' + esc(p.title) + '</span>' +
         (p.summary ? '<span class="summary">' + esc(p.summary) + '</span>' : '') + '</span></a></li>';
     }).join('');
