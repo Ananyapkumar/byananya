@@ -1,0 +1,37 @@
+# Rebuilds the static blog pages (blog/, sitemap.xml, feed.xml) whenever a post changes.
+name: Build blog
+on:
+  push:
+    branches: [main]
+    paths:
+      - "posts/**"
+      - "scripts/build-blog.mjs"
+      - ".github/workflows/build-blog.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-blog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save marked@12.0.2
+      - run: node scripts/build-blog.mjs
+      - name: Commit generated pages
+        run: |
+          git config user.name "byananya-blog-builder"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blog sitemap.xml feed.xml robots.txt
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Rebuild blog pages"
+          git pull --rebase origin main
+          git push origin HEAD:main
