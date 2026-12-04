@@ -15,21 +15,22 @@ const AUTHOR = {
   sameAs: ['https://www.linkedin.com/in/ananyapkumar', 'https://github.com/Ananyapkumar'],
 };
 
-// Topic slugs. Old posts use "tech" and "health"; they map onto the new ones.
+// Two sections. Posts keep their finer topic in index.json (startup-news, ai-automation,
+// build-logs, tech, health...); each one maps onto a section here.
 const TOPICS = {
-  'startup-news':   { label: 'Startup news', blurb: 'India first, then YC, Techstars and global startups: who raised, what they\'re building, and the operations problems that come next.' },
-  'ai-automation':  { label: 'AI & automation',    blurb: 'Practical guides and new tools for running a team with AI and automation.' },
-  'build-logs':     { label: 'Build logs',         blurb: 'What I built, how it works, and what broke on the way.' },
-  'running-health': { label: 'Running & health',   blurb: 'Research I find fascinating on running, sleep, recovery and the brain.' },
+  'tech':   { label: 'Startups, tech & AI', blurb: 'Startup news from India, YC and beyond, practical AI automation, and what I\'m building.' },
+  'health': { label: 'Running & health',    blurb: 'Research I find fascinating on running, sleep, recovery and the brain.' },
 };
-const ALIAS = { tech: 'ai-automation', health: 'running-health' };
-const topicOf = p => ALIAS[p.topic] || (TOPICS[p.topic] ? p.topic : 'ai-automation');
+const topicOf = p => (p.topic === 'health' || p.topic === 'running-health') ? 'health' : 'tech';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const abs = u => !u ? '' : /^https?:/.test(u) ? u : '/' + u.replace(/^\/+/, '');
 const fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const shortDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const write = (rel, text) => { const f = path.join(ROOT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+
+// Clear old topic pages so removed topics don't linger.
+fs.rmSync(path.join(ROOT, 'blog/topic'), { recursive: true, force: true });
 
 const posts = JSON.parse(fs.readFileSync(path.join(ROOT, 'posts/index.json'), 'utf8'))
   .filter(p => p.slug && fs.existsSync(path.join(ROOT, 'posts', p.slug + '.md')))
@@ -63,7 +64,7 @@ ${image ? `<meta property="og:image" content="${SITE}${image}">\n<meta name="twi
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=3">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
 ${extra}
 </head>
@@ -83,23 +84,32 @@ const foot = `<footer class="wrap site-foot"><span>© ${new Date().getFullYear()
 </html>
 `;
 
-const card = p => {
-  const cover = p.cover
-    ? `<span class="cover" style="background-image:url('${esc(abs(p.cover))}')">`
-    : `<span class="cover fallback${p.t === 'running-health' ? ' health' : ''}">${esc((p.title || '?').charAt(0))}`;
-  return `<li class="post-card"><a href="${p.url}">${cover}<span class="pill">${esc(TOPICS[p.t].label)}</span></span>` +
-    `<span class="meta"><time datetime="${p.date}">${shortDate(p.date)}</time><span class="t">${esc(p.title)}</span>` +
-    (p.summary ? `<span class="summary">${esc(p.summary)}</span>` : '') + `</span></a></li>`;
-};
+const thumb = (p, cls) => p.cover
+  ? `<span class="${cls}" style="background-image:url('${esc(abs(p.cover))}')"></span>`
+  : `<span class="${cls} ph ph-${p.t}" aria-hidden="true"><span>${esc(TOPICS[p.t].label)}</span></span>`;
 
-const chips = active => `<nav class="topic-chips" aria-label="Topics">
-  <a href="/blog/"${active ? '' : ' aria-current="page"'}>All posts</a>
+const kicker = p => `<span class="kicker"><b>${esc(TOPICS[p.t].label)}</b> · <time datetime="${p.date}">${shortDate(p.date)}</time></span>`;
+
+const row = p => `<li><a class="row" href="${p.url}"><span class="row-text">${kicker(p)}` +
+  `<span class="row-title">${esc(p.title)}</span>` +
+  (p.summary ? `<span class="row-sum">${esc(p.summary)}</span>` : '') +
+  `</span>${thumb(p, 'row-img')}</a></li>`;
+
+const feature = p => `<a class="feature" href="${p.url}">${thumb(p, 'feature-img')}<span class="feature-text">${kicker(p)}` +
+  `<span class="feature-title">${esc(p.title)}</span>` +
+  (p.summary ? `<span class="feature-sum">${esc(p.summary)}</span>` : '') +
+  `<span class="read">Read the story →</span></span></a>`;
+
+const chips = active => `<nav class="blog-tabs" aria-label="Topics">
+  <a href="/blog/"${active ? '' : ' aria-current="page"'}>Latest</a>
   ${Object.entries(TOPICS).map(([k, v]) => `<a href="/blog/topic/${k}/"${active === k ? ' aria-current="page"' : ''}>${esc(v.label)}</a>`).join('\n  ')}
 </nav>`;
 
-const listing = (items, emptyText) => items.length
-  ? `<ul class="post-grid">${items.map(card).join('')}</ul>`
-  : `<p class="empty">${esc(emptyText)}</p>`;
+const listing = (items, emptyText, withFeature = true) => {
+  if (!items.length) return emptyText ? `<p class="empty">${esc(emptyText)}</p>` : '';
+  const [first, ...rest] = withFeature ? items : [null, ...items];
+  return (first ? feature(first) : '') + (rest.length ? `<ul class="rows">${rest.map(row).join('')}</ul>` : '');
+};
 
 // ---------- blog home ----------
 write('blog/index.html', head({
@@ -112,7 +122,7 @@ ${siteHead}
 <main class="wrap blog-home">
   <header class="blog-head">
     <h1>Blog<span>.</span></h1>
-    <p>Startup news from India, YC and beyond, with an operations lens, practical AI automation, and honest build logs. Two new posts a week.</p>
+    <p>Startup news from India, YC and beyond, practical AI automation, and notes on what I'm building.</p>
   </header>
   ${chips('')}
   ${listing(posts, 'First posts drop soon.')}
@@ -143,7 +153,7 @@ ${siteHead}
 // ---------- post pages ----------
 for (const p of posts) {
   const image = p.cover ? abs(p.cover) : '';
-  const isNews = p.t === 'startup-news';
+  const isNews = p.topic === 'startup-news';
   const related = posts.filter(x => x.slug !== p.slug && x.t === p.t).slice(0, 3);
   const more = related.length ? related : posts.filter(x => x.slug !== p.slug).slice(0, 3);
   const jsonld = {
@@ -190,7 +200,7 @@ ${p.html}
 </div>
 <section class="wrap related" aria-label="More posts">
   <h2>More to read</h2>
-  ${listing(more, '')}
+  ${listing(more, '', false)}
 </section>
 ` + foot);
 }
