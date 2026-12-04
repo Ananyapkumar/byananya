@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>byananya blog</title>
+  <link>https://byananya.com/blog/</link>
+  <atom:link href="https://byananya.com/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Startup news from India, YC and beyond, AI automation guides, build logs and running notes by Ananya P Kumar.</description>
+  <language>en-in</language>
+  <item>
+    <title>How Pink Noise Can Supercharge Your Brain’s Nighttime Cleanup</title>
+    <link>https://byananya.com/blog/how-pink-noise-can-supercharge-your-brain-s-nighttime-cleanu/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/how-pink-noise-can-supercharge-your-brain-s-nighttime-cleanu/</guid>
+    <pubDate>Mon, 30 Nov 2026 03:30:00 GMT</pubDate>
+    <category>Running &amp; health</category>
+    <description>Gentle pink noise bursts during sleep amplify the brain’s waste‑removal waves.</description>
+  </item>
+  <item>
+    <title>Lindy: A Quiet AI Assistant for Your Inbox and Calendar</title>
+    <link>https://byananya.com/blog/lindy-a-quiet-ai-assistant-for-your-inbox-and-calendar/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/lindy-a-quiet-ai-assistant-for-your-inbox-and-calendar/</guid>
+    <pubDate>Mon, 30 Nov 2026 03:30:00 GMT</pubDate>
+    <category>AI &amp; automation</category>
+    <description>Lindy streamlines email and scheduling without the hype.</description>
+  </item>
+  <item>
+    <title>SnappyID: Instant Passport Photo Fixes at Home</title>
+    <link>https://byananya.com/blog/snappyid-instant-passport-photo-fixes-at-home/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/snappyid-instant-passport-photo-fixes-at-home/</guid>
+    <pubDate>Fri, 20 Nov 2026 03:30:00 GMT</pubDate>
+    <category>AI &amp; automation</category>
+    <description>A tiny tool that tweaks passport photos instantly.</description>
+  </item>
+  <item>
+    <title>When Overtraining Keeps Dopamine High</title>
+    <link>https://byananya.com/blog/when-overtraining-keeps-dopamine-high/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/when-overtraining-keeps-dopamine-high/</guid>
+    <pubDate>Sun, 15 Nov 2026 03:30:00 GMT</pubDate>
+    <category>Running &amp; health</category>
+    <description>Intense exercise may leave dopamine elevated, affecting rest and recovery.</description>
+  </item>
+  <item>
+    <title>Prelulu Brings Live AI Video Chats to Phones</title>
+    <link>https://byananya.com/blog/prelulu-brings-live-ai-video-chats-to-phones/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/prelulu-brings-live-ai-video-chats-to-phones/</guid>
+    <pubDate>Tue, 10 Nov 2026 03:30:00 GMT</pubDate>
+    <category>AI &amp; automation</category>
+    <description>Prelulu lets you talk to AI avatars via live video on mobile.</description>
+  </item>
+  <item>
+    <title>Marv circles the button you can&#39;t find, and I&#39;m obsessed</title>
+    <link>https://byananya.com/blog/marv-the-cursor-that-shows-you/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/marv-the-cursor-that-shows-you/</guid>
+    <pubDate>Sat, 31 Oct 2026 03:30:00 GMT</pubDate>
+    <category>AI &amp; automation</category>
+    <description>A tiny Windows AI tool that talks you through any app and draws right on your screen.</description>
+  </item>
+  <item>
+    <title>Setting up a work email on my own domain</title>
+    <link>https://byananya.com/blog/work-email-on-my-own-domain/</link>
+    <guid isPermaLink="true">https://byananya.com/blog/work-email-on-my-own-domain/</guid>
+    <pubDate>Sat, 31 Oct 2026 03:30:00 GMT</pubDate>
+    <category>Build logs</category>
+    <description>Namecheap forwarding, Gmail’s Send-as, and one deliverability check.</description>
+  </item>
+</channel>
+</rss>

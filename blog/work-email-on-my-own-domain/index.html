@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up a work email on my own domain | byananya</title>
+<meta name="description" content="Namecheap forwarding, Gmail’s Send-as, and one deliverability check.">
+<link rel="canonical" href="https://byananya.com/blog/work-email-on-my-own-domain/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:site_name" content="byananya">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Setting up a work email on my own domain | byananya">
+<meta property="og:description" content="Namecheap forwarding, Gmail’s Send-as, and one deliverability check.">
+<meta property="og:url" content="https://byananya.com/blog/work-email-on-my-own-domain/">
+<meta property="og:image" content="https://byananya.com/assets/covers/work-email.jpg">
+<meta name="twitter:image" content="https://byananya.com/assets/covers/work-email.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="byananya blog" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%239a6b1f'/%3E%3C/svg%3E">
+<script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Setting up a work email on my own domain","description":"Namecheap forwarding, Gmail’s Send-as, and one deliverability check.","datePublished":"2026-10-31T09:00:00+05:30","dateModified":"2026-10-31T09:00:00+05:30","author":{"@type":"Person","name":"Ananya P Kumar","url":"https://byananya.com","sameAs":["https://www.linkedin.com/in/ananyapkumar","https://github.com/Ananyapkumar"]},"publisher":{"@type":"Person","name":"Ananya P Kumar","url":"https://byananya.com"},"mainEntityOfPage":"https://byananya.com/blog/work-email-on-my-own-domain/","articleSection":"Build logs","image":["https://byananya.com/assets/covers/work-email.jpg"]}</script>
+<meta property="article:published_time" content="2026-10-31T09:00:00+05:30">
+<meta property="article:section" content="Build logs">
+<meta name="author" content="Ananya P Kumar">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="wordmark" href="/">byananya<span>.</span></a>
+    <nav class="nav" aria-label="Main"><a href="/#work">Work</a><a href="/#about">About</a><a href="/blog/">Blog</a></nav>
+    <div class="head-actions"><a class="btn" href="/#hi">Say hi</a></div>
+  </div>
+</header>
+<div class="wrap narrow">
+  <main class="post">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/blog/">Blog</a> / <a href="/blog/topic/build-logs/">Build logs</a></nav>
+    <header>
+      <h1>Setting up a work email on my own domain</h1>
+      <p class="meta"><time datetime="2026-10-31">31 October 2026</time> · 1 min read · by <a href="/#about">Ananya P Kumar</a></p>
+    </header>
+    <div class="post-cover" style="background:url('/assets/covers/work-email.jpg') center / cover no-repeat" role="img" aria-label="Setting up a work email on my own domain"></div>
+    <article class="prose">
+<p>I wanted a proper address on my own domain for outreach. Here&#39;s the setup I ended up with. It took about an hour, including the mistakes.</p>
+<h2>What I wanted</h2>
+<p>Mail sent to <a href="mailto:work@byananya.com">work@byananya.com</a> should land in my Gmail, and I should be able to reply <em>as</em> <a href="mailto:work@byananya.com">work@byananya.com</a> from the same inbox. No second app to check.</p>
+<h2>The setup</h2>
+<ol>
+<li><strong>Forwarding.</strong> Namecheap includes email forwarding with every domain. I created a <code>work</code> alias pointing to my Gmail.</li>
+<li><strong>Sending.</strong> In Gmail on desktop (Settings, then See all settings, then Accounts and Import), I added <a href="mailto:work@byananya.com">work@byananya.com</a> under <em>Send mail as</em>, using <code>smtp.gmail.com</code> on port 587 and a Google App Password.</li>
+<li><strong>Default.</strong> I made the new address the default, so every new email starts from it.</li>
+</ol>
+<h2>The mistake worth sharing</h2>
+<p>My first attempt only set work@ as the <em>reply-to</em>. Emails still went out from my Gmail address. It looked done, but it wasn&#39;t. The real fix was adding work@ as its own Send-as address.</p>
+<h2>Will it land in spam?</h2>
+<p>Namecheap manages the domain&#39;s SPF record while forwarding is on, so I couldn&#39;t add Google to it without rebuilding the mail records by hand. Before touching anything, I tested with mail-tester.com and scored 8/10. Good enough for outreach, so I left it alone.</p>
+<p>Measure before you fix.</p>
+
+    </article>
+    <p class="signoff">— ananya</p>
+    <aside class="author-box">
+      <b>Ananya P Kumar</b>
+      <p>Operations and AI automation builder. I run the operations a founder doesn&#39;t have time for, and automate the parts that shouldn&#39;t need a person.</p>
+      <p><a href="/#work">See my work</a> · <a href="https://www.linkedin.com/in/ananyapkumar">LinkedIn</a> · <a href="/#hi">Say hi</a></p>
+    </aside>
+  </main>
+</div>
+<section class="wrap related" aria-label="More posts">
+  <h2>More to read</h2>
+  <ul class="post-grid"><li class="post-card"><a href="/blog/how-pink-noise-can-supercharge-your-brain-s-nighttime-cleanu/"><span class="cover fallback health">H<span class="pill">Running &amp; health</span></span><span class="meta"><time datetime="2026-11-30">30 Nov 2026</time><span class="t">How Pink Noise Can Supercharge Your Brain’s Nighttime Cleanup</span><span class="summary">Gentle pink noise bursts during sleep amplify the brain’s waste‑removal waves.</span></span></a></li><li class="post-card"><a href="/blog/lindy-a-quiet-ai-assistant-for-your-inbox-and-calendar/"><span class="cover fallback">L<span class="pill">AI &amp; automation</span></span><span class="meta"><time datetime="2026-11-30">30 Nov 2026</time><span class="t">Lindy: A Quiet AI Assistant for Your Inbox and Calendar</span><span class="summary">Lindy streamlines email and scheduling without the hype.</span></span></a></li><li class="post-card"><a href="/blog/snappyid-instant-passport-photo-fixes-at-home/"><span class="cover fallback">S<span class="pill">AI &amp; automation</span></span><span class="meta"><time datetime="2026-11-20">20 Nov 2026</time><span class="t">SnappyID: Instant Passport Photo Fixes at Home</span><span class="summary">A tiny tool that tweaks passport photos instantly.</span></span></a></li></ul>
+</section>
+<footer class="wrap site-foot"><span>© 2026 byananya</span><span><a href="/feed.xml">RSS</a> · Designed and built by Ananya</span></footer>
+<script>/* anonymous visit count: no cookies, no personal data */(function(){try{var u='https://byananya-blog.ananyapkumar0710.workers.dev/hit',d=JSON.stringify({p:location.pathname,r:document.referrer});if(navigator.sendBeacon)navigator.sendBeacon(u,d);else fetch(u,{method:'POST',body:d,keepalive:true});}catch(e){}})();</script>
+</body>
+</html>

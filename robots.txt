@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /automation/
+
+Sitemap: https://byananya.com/sitemap.xml
