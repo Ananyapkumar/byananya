@@ -64,7 +64,7 @@ ${image ? `<meta property="og:image" content="${SITE}${image}">\n<meta name="twi
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=4">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
 ${extra}
 </head>
@@ -84,31 +84,33 @@ const foot = `<footer class="wrap site-foot"><span>© ${new Date().getFullYear()
 </html>
 `;
 
-const thumb = (p, cls) => p.cover
-  ? `<span class="${cls}" style="background-image:url('${esc(abs(p.cover))}')"></span>`
-  : `<span class="${cls} ph ph-${p.t}" aria-hidden="true"><span>${esc(TOPICS[p.t].label)}</span></span>`;
+// Small square tile beside each post: the company's logo when the post has a "domain",
+// else the post's own cover cropped square, else a simple topic icon.
+const ICONS = {
+  tech: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  health: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
+};
+const tile = p => p.domain
+  ? `<span class="tile logo"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(p.domain)}&sz=128" alt="" loading="lazy" width="64" height="64"></span>`
+  : p.cover
+    ? `<span class="tile" style="background-image:url('${esc(abs(p.cover))}')"></span>`
+    : `<span class="tile icon icon-${p.t}" aria-hidden="true">${ICONS[p.t]}</span>`;
 
 const kicker = p => `<span class="kicker"><b>${esc(TOPICS[p.t].label)}</b> · <time datetime="${p.date}">${shortDate(p.date)}</time></span>`;
 
-const row = p => `<li><a class="row" href="${p.url}"><span class="row-text">${kicker(p)}` +
+const row = (p, lead = false) => `<li><a class="row${lead ? ' lead' : ''}" href="${p.url}">${tile(p)}<span class="row-text">${kicker(p)}` +
   `<span class="row-title">${esc(p.title)}</span>` +
   (p.summary ? `<span class="row-sum">${esc(p.summary)}</span>` : '') +
-  `</span>${thumb(p, 'row-img')}</a></li>`;
-
-const feature = p => `<a class="feature" href="${p.url}">${thumb(p, 'feature-img')}<span class="feature-text">${kicker(p)}` +
-  `<span class="feature-title">${esc(p.title)}</span>` +
-  (p.summary ? `<span class="feature-sum">${esc(p.summary)}</span>` : '') +
-  `<span class="read">Read the story →</span></span></a>`;
+  `</span></a></li>`;
 
 const chips = active => `<nav class="blog-tabs" aria-label="Topics">
   <a href="/blog/"${active ? '' : ' aria-current="page"'}>Latest</a>
   ${Object.entries(TOPICS).map(([k, v]) => `<a href="/blog/topic/${k}/"${active === k ? ' aria-current="page"' : ''}>${esc(v.label)}</a>`).join('\n  ')}
 </nav>`;
 
-const listing = (items, emptyText, withFeature = true) => {
+const listing = (items, emptyText, withLead = true) => {
   if (!items.length) return emptyText ? `<p class="empty">${esc(emptyText)}</p>` : '';
-  const [first, ...rest] = withFeature ? items : [null, ...items];
-  return (first ? feature(first) : '') + (rest.length ? `<ul class="rows">${rest.map(row).join('')}</ul>` : '');
+  return `<ul class="rows">${items.map((p, i) => row(p, withLead && i === 0)).join('')}</ul>`;
 };
 
 // ---------- blog home ----------
