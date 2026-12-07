@@ -1,15 +1,17 @@
 // byananya blog bot (Cloudflare Worker)
-// Drafts a post the day before each publish date, sends it to ntfy for approval,
+// Drafts a post the day before each publish date, sends it to Google Calendar + email (through the Apps Script relay) for approval,
 // and publishes approved posts to byananya.com through GitHub.
 //
-// Schedule (India time):
-//   Health posts: 15th, and 30th (last day of the month if there is no 30th)
-//   AI tools posts: 10th, 20th, and 30th (last working day of the month if there is no 30th)
+// Schedule (India time), two posts a week:
+//   Tuesday: startup news (India first, then YC, Techstars and other global startups)
+//   Friday:  AI tool / tech news
+//   Health:  15th, and 30th (last day of the month if there is no 30th)
+//   Sunday:  weekly Substack newsletter draft from the week's posts (Ananya pastes it into Substack)
 //   Draft + notification: the day before. Unapproved drafts get a reminder every morning.
 //
 // Needs:
 //   KV binding  BLOG          (namespace "byananya-blog-drafts")
-//   Secrets     GITHUB_TOKEN, ADMIN_KEY, NTFY_TOPIC, GROQ_KEY, TAVILY_KEY, GEMINI_KEY, optionally ANTHROPIC_KEY (paid, capped)
+//   Secrets     GITHUB_TOKEN, ADMIN_KEY, NOTIFY_RELAY, GROQ_KEY, TAVILY_KEY, GEMINI_KEY, optionally ANTHROPIC_KEY (paid, capped)
 //   Writers, in order: Groq Compound -> Tavily search + Groq -> Gemini -> Claude (capped)
 //   Cron        30 3 * * *    (09:00 India time)
 //   D1 binding  STATS         (database "byananya-stats") for the anonymous daily visitor report
@@ -33,12 +35,13 @@ function lastWorkingDay(y, m) {
   while ([0, 6].includes(new Date(Date.UTC(y, m, d)).getUTCDay())) d--;
   return d;
 }
-// Which posts are due on a given date
+// Which posts are due on a given date: Tuesday = startup news, Friday = AI tool, health on the 15th and 30th
 function slotsOn(dateStr) {
-  const d = new Date(dateStr + 'T00:00:00Z'), y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
-  const has30 = lastDay(y, m) >= 30, out = [];
-  if (day === 15 || (has30 ? day === 30 : day === lastDay(y, m))) out.push('health');
-  if (day === 10 || day === 20 || (has30 ? day === 30 : day === lastWorkingDay(y, m))) out.push('tech');
+  const d = new Date(dateStr + 'T00:00:00Z'), dow = d.getUTCDay(), out = [];
+  const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+  if (day === 15 || (lastDay(y, m) >= 30 ? day === 30 : day === lastDay(y, m))) out.push('health');
+  if (dow === 2) out.push('news');
+  if (dow === 5) out.push('tech');
   return out.map(type => ({ type, date: dateStr, id: type + '-' + dateStr }));
 }
 
@@ -48,33 +51,25 @@ const b64 = s => btoa(unescape(encodeURIComponent(s)));
 const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
 const slugify = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const prettyDate = s => new Date(s + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const label = t => t === 'health' ? 'Health post' : 'AI tools post';
+const label = t => t === 'health' ? 'Health post' : t === 'news' ? 'Startup news post' : 'AI tools post';
 
 async function notify(env, title, message, url, tags) {
-  // Sends to ntfy, checks it actually arrived at ntfy, retries once, and remembers the result (shown on /ping).
-  // ntfy refuses messages coming straight from Cloudflare, so send through the Google Apps Script relay in the founders sheet (also emails you).
+  // Sends through the Google Apps Script relay in the founders sheet, which puts it on Google Calendar and emails it.
+  // ntfy is no longer used. The result is remembered and shown on /ping.
+  let rec = { at: new Date().toISOString(), title, status: 0, reply: 'NOTIFY_RELAY not set' };
   if (env.NOTIFY_RELAY) {
-    try {
-      const r = await fetch(env.NOTIFY_RELAY, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ title, message, click: url || '', tags: tags || ['memo'], topic: String(env.NTFY_TOPIC || '').trim() }) });
-      const t = (await r.text()).slice(0, 100);
-      const rec = { at: new Date().toISOString(), title, status: r.ok && /^ok/.test(t) ? 200 : r.status, reply: 'relay: ' + t };
-      try { await env.BLOG.put('notify:last', JSON.stringify(rec)); if (rec.status !== 200) await env.BLOG.put('notify:lastfail', JSON.stringify(rec)); } catch (e) {}
-      if (rec.status === 200) return rec;
-    } catch (e) {}
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(env.NOTIFY_RELAY, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ title, message, click: url || '', tags: tags || ['memo'] }) });
+        const t = (await r.text()).slice(0, 100);
+        rec = { at: new Date().toISOString(), title, status: r.ok && /^ok/.test(t) ? 200 : r.status, reply: 'relay: ' + t };
+        if (rec.status === 200) break;
+      } catch (e) { rec = { at: new Date().toISOString(), title, status: 0, reply: 'relay: ' + e.message }; }
+      await new Promise(res => setTimeout(res, 1500));
+    }
   }
-  const body = JSON.stringify({ topic: String(env.NTFY_TOPIC || '').trim(), title, message, click: url || undefined, tags: tags || ['memo'], priority: 4,
-    actions: url ? [{ action: 'view', label: 'Open', url }] : undefined });
-  const headers = { 'Content-Type': 'application/json' };
-  if (env.NTFY_TOKEN) headers.Authorization = 'Bearer ' + env.NTFY_TOKEN;
-  let status = 0, text = '';
-  for (let i = 0; i < 2; i++) {
-    try { const r = await fetch('https://ntfy.sh', { method: 'POST', headers, body }); status = r.status; text = (await r.text()).slice(0, 200); if (r.ok) break; }
-    catch (e) { text = e.message; }
-    await new Promise(res => setTimeout(res, 1500));
-  }
-  const rec = { at: new Date().toISOString(), title, status, reply: status === 200 ? 'ok' : text };
-  try { await env.BLOG.put('notify:last', JSON.stringify(rec)); if (status !== 200) await env.BLOG.put('notify:lastfail', JSON.stringify(rec)); } catch (e) {}
+  try { await env.BLOG.put('notify:last', JSON.stringify(rec)); if (rec.status !== 200) await env.BLOG.put('notify:lastfail', JSON.stringify(rec)); } catch (e) {}
   return rec;
 }
 
@@ -91,6 +86,9 @@ function brief(type, avoid) {
   if (type === 'health')
     return `Search the web and pick ONE recent (ideally from the last three months), genuinely fascinating health finding that most people have not heard about yet. It can be physical health, mental health, sleep, running, recovery, nutrition science or the brain. It must come from real research or credible reporting. Avoid generic advice topics like "drink more water" or "sleep 8 hours".${recent}
 Write a blog post explaining it: what was found, why it is surprising, and a short practical "what this means for you" part. End with one line in italics: "This is me nerding out, not medical advice."`;
+  if (type === 'news')
+    return `Search the web and pick ONE startup story from the last 7 days: a funding round, launch, acquisition or big milestone. Look at Indian startups first; if there is nothing strong from India, pick a Y Combinator, Techstars or other global startup. Prefer seed to Series B companies over giants.${recent}
+Write it like a short news piece with my take: what happened (company, founders, amount and investors if reported), what the company does, why it matters, and a short part on the operations problems a team at this stage usually hits next (hiring, processes, tooling). Keep the facts strictly to the search results.`;
   return `Search the web and pick ONE AI tool, automation tool or piece of software released or launched recently (ideally in the last 30 days) that is genuinely cool and useful in everyday life, but not famous yet. Not a big-company flagship model release. Think small, clever, delightful.${recent}
 Write a blog post about it like news with my opinion: what it is, what it does, why I love the idea, how I hadn't come across it sooner, and a short note on limits (platform, early access, privacy) if relevant.`;
 }
@@ -123,7 +121,7 @@ function parsePost(d) {
   return { ...post, sources: sources.slice(0, 6) };
 }
 
-const FORMAT = `Return ONLY a JSON object, no other text: {"title": "short, specific, not clickbait", "summary": "one sentence under 20 words", "topic": "3 to 6 word name of the topic", "markdown": "the full post in Markdown, without the title"}`;
+const FORMAT = `Return ONLY a JSON object, no other text: {"title": "short, specific, not clickbait", "summary": "one sentence under 20 words", "topic": "3 to 6 word name of the topic", "domain": "the main company's or tool's own website domain like example.com, only if it appears in the sources, otherwise empty", "markdown": "the full post in Markdown, without the title"}`;
 
 async function claudeBudgetOk(env) {
   if (!env.ANTHROPIC_KEY) return false;
@@ -194,6 +192,7 @@ async function groqWrite(env, prompt, search) {
 // Tavily search + Groq writing: both free, very reliable
 function searchQueries(type) {
   const month = new Date(Date.now() + IST).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  if (type === 'news') return ['Indian startup raises funding this week ' + month, 'Y Combinator OR Techstars startup raises seed Series A this week'];
   return type === 'health'
     ? ['surprising new health study ' + month, 'new research sleep exercise brain mental health finding ' + month]
     : ['new AI tool launched this week everyday use', 'Product Hunt new AI app launch ' + month];
@@ -203,7 +202,7 @@ async function tavilyGroq(env, slot, avoid) {
   for (const q of searchQueries(slot.type)) {
     const r = await fetch('https://api.tavily.com/search', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_KEY },
-      body: JSON.stringify({ api_key: env.TAVILY_KEY, query: q, search_depth: 'basic', topic: 'news', days: 30, max_results: 6 })
+      body: JSON.stringify({ api_key: env.TAVILY_KEY, query: q, search_depth: 'basic', topic: 'news', days: slot.type === 'news' ? 7 : 30, max_results: 6 })
     });
     if (!r.ok) throw new Error('Tavily search failed ' + r.status);
     for (const x of ((await r.json()).results || [])) if (x.url && !results.some(y => y.url === x.url)) results.push(x);
@@ -290,7 +289,7 @@ async function sendForApproval(env, d, reminder) {
   await notify(env,
     (reminder ? 'Still waiting: ' : 'Draft ready: ') + label(d.type),
     `"${d.title}"\nGoes live ${prettyDate(d.date)} once you approve. Tap to read, edit or approve.`,
-    draftUrl(env, d.id), [d.type === 'health' ? 'running' : 'robot']);
+    draftUrl(env, d.id), [d.type === 'health' ? 'running' : d.type === 'news' ? 'newspaper' : 'robot']);
 }
 
 // ---------- publishing ----------
@@ -310,13 +309,16 @@ async function publish(env, d) {
   // 2. the posts list
   const cur = await (await gh(env, 'posts/index.json')).json();
   const list = JSON.parse(unb64(cur.content)).filter(p => p.slug !== slug);
-  list.unshift({ slug, title: d.title, date: d.date, summary: d.summary, topic: d.type === 'health' ? 'health' : 'tech' });
+  const domain = String(d.domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  list.unshift({ slug, title: d.title, date: d.date, summary: d.summary,
+    topic: d.type === 'health' ? 'health' : d.type === 'news' ? 'startup-news' : 'ai-automation',
+    ...(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) ? { domain } : {}) });
   const upd = await gh(env, 'posts/index.json', { method: 'PUT', body: JSON.stringify({ message: 'Add ' + slug + ' to blog', content: b64(JSON.stringify(list, null, 2) + '\n'), sha: cur.sha, branch: 'main' }) });
   if (!upd.ok) throw new Error('GitHub list update failed ' + upd.status);
   d.status = 'published'; d.slug = slug; d.publishedAt = new Date().toISOString();
   await saveDraft(env, d);
   await rememberTopic(env, d.type, d.topic || d.title);
-  await notify(env, 'Published: ' + d.title, 'Live on byananya.com in a minute or two.', `https://byananya.com/post.html?p=${slug}`, ['tada']);
+  await notify(env, 'Published: ' + d.title, 'Live on byananya.com in a minute or two.', `https://byananya.com/blog/${slug}/`, ['tada']);
 }
 
 // ---------- anonymous visitor stats ----------
@@ -352,7 +354,7 @@ async function recordHit(request, env) {
     .bind(day, page, visitor, sourceOf(b.r || ''), kind, new Date().toISOString()).run();
   return new Response(null, { status: 204, headers: cors });
 }
-const PAGE_NAMES = p => p === '/' || p === '/index.html' ? 'Home' : p.startsWith('/say-it-better') ? 'Say it better' : p.startsWith('/post.html') ? 'Blog: ' + (p.split('p=')[1] || 'post').replace(/-/g, ' ').slice(0, 40) : p;
+const PAGE_NAMES = p => p === '/' || p === '/index.html' ? 'Home' : p.startsWith('/say-it-better') ? 'Say it better' : p.startsWith('/blog/') && p.length > 6 ? 'Blog: ' + p.slice(6).replace(/\/$/, '').replace(/-/g, ' ').slice(0, 40) : p.startsWith('/post.html') ? 'Blog: ' + (p.split('p=')[1] || 'post').replace(/-/g, ' ').slice(0, 40) : p;
 async function statsFor(env, day) {
   const q = (sql) => env.STATS.prepare(sql).bind(day);
   const [v, pv, uses, pages, sources] = await Promise.all([
@@ -377,7 +379,7 @@ async function dailyReport(env) {
   const s = await statsFor(env, yesterday);
   const sent = await notify(env, `Yesterday on byananya.com: ${s.visitors} visitor${s.visitors === 1 ? '' : 's'}`, statsText(s), 'https://byananya.com', ['bar_chart']);
   await env.STATS.prepare('DELETE FROM hits WHERE day < ?').bind(addDays(istToday(), -90)).run(); // keep 90 days
-  return "report sent for " + yesterday + " (ntfy " + sent.status + ")";
+  return "report sent for " + yesterday + " (relay " + sent.status + ")";
 }
 
 // ---------- weekly queue (Sundays) ----------
@@ -421,6 +423,35 @@ async function weeklyUpdate(env) {
   return 'weekly update sent';
 }
 
+// ---------- Sunday Substack newsletter draft ----------
+// Substack has no posting API, so this writes the weekly newsletter and sends it to Ananya to paste and publish.
+async function newsletter(env) {
+  const today = istToday(), keys = await env.BLOG.list({ prefix: 'draft:' }), posts = [];
+  for (const k of keys.keys) {
+    const d = JSON.parse(await env.BLOG.get(k.name));
+    if (d.status === 'published' && d.slug && d.publishedAt && d.publishedAt.slice(0, 10) >= addDays(today, -7))
+      posts.push({ title: d.title, summary: d.summary, type: label(d.type), url: `https://byananya.com/blog/${d.slug}/`, text: String(d.markdown || '').slice(0, 1500) });
+  }
+  if (!posts.length) return 'newsletter: nothing published this week';
+  const prompt = `Write this week's Substack newsletter for Ananya, "This week in startups and ops". It goes out by email.
+Start with a 2-line intro in her voice. Then one short section per post below: a "##" heading, 2 to 3 lines with her take (why it matters to founders and operators), and a "Read the full post" link to its URL. End with one line asking readers to reply with what they're building, then "— Ananya".
+Use only facts from the posts. Keep it under 400 words.
+
+${VOICE.split('\n')[0]}
+
+Return ONLY a JSON object: {"title": "email subject line, specific, not clickbait", "summary": "one-line preview text", "markdown": "the newsletter in Markdown"}
+
+POSTS: ${JSON.stringify(posts)}`;
+  let p, err = '';
+  if (env.GROQ_KEY) { try { p = await groqChat(env, prompt); } catch (e) { err = e.message; } }
+  if (!p && env.GEMINI_KEY) { try { p = parsePost(await gemini(env, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, responseMimeType: 'application/json' } })); } catch (e) { err = e.message; } }
+  if (!p) return 'newsletter failed: ' + err.slice(0, 120);
+  await env.BLOG.put('newsletter:latest', JSON.stringify({ ...p, date: today }));
+  await notify(env, 'Substack newsletter ready: ' + p.title, 'Copy it into Substack and hit publish (about 2 minutes).\n\n' + p.markdown,
+    `${env.BASE_URL}/newsletter?k=${encodeURIComponent(env.ADMIN_KEY)}`, ['email']);
+  return 'newsletter drafted';
+}
+
 // ---------- daily run ----------
 async function daily(env) {
   const today = istToday(), tomorrow = addDays(today, 1), log = [];
@@ -433,11 +464,14 @@ async function daily(env) {
   for (const k of keys.keys) {
     const d = JSON.parse(await env.BLOG.get(k.name));
     if (d.date > today || d.id.includes('-test-')) continue;
+    // drafts from the old every-10-days schedule are dropped instead of nagging forever
+    if (d.status === 'pending' && !slotsOn(d.date).some(s => s.id === d.id)) { d.status = 'skipped (old schedule)'; await saveDraft(env, d); log.push('dropped ' + d.id); continue; }
     if (d.status === 'approved') { try { await publish(env, d); log.push('published ' + d.id); } catch (e) { log.push('publish failed ' + d.id + ': ' + e.message); } }
     else if (d.status === 'pending' && !(d.createdAt || '').startsWith(today)) { await sendForApproval(env, d, true); log.push('reminded ' + d.id); }
   }
   try { log.push(await dailyReport(env)); } catch (e) { log.push('report failed: ' + e.message); }
   if (weekday(today) === 0) { try { log.push(await weeklyUpdate(env)); } catch (e) { log.push('weekly update failed: ' + e.message); } }
+  if (weekday(today) === 0) { try { log.push(await newsletter(env)); } catch (e) { log.push('newsletter failed: ' + e.message); } }
   return log;
 }
 
@@ -496,7 +530,7 @@ async function handle(request, env) {
     // Setup check: shows which settings exist (never their values)
     if (url.pathname === '/check') {
       const rows = [['BLOG storage connection', !!(env.BLOG && env.BLOG.get)], ['GEMINI_KEY', !!env.GEMINI_KEY], ['GITHUB_TOKEN', !!env.GITHUB_TOKEN],
-        ['ADMIN_KEY', !!env.ADMIN_KEY], ['NTFY_TOPIC', !!env.NTFY_TOPIC], ['BASE_URL', !!env.BASE_URL && !String(env.BASE_URL).endsWith('/')], ['GROQ_KEY', !!env.GROQ_KEY], ['TAVILY_KEY', !!env.TAVILY_KEY], ['STATS database (visitor report)', !!env.STATS], ['ANTHROPIC_KEY (optional paid backup)', !!env.ANTHROPIC_KEY]];
+        ['ADMIN_KEY', !!env.ADMIN_KEY], ['NOTIFY_RELAY', !!env.NOTIFY_RELAY], ['BASE_URL', !!env.BASE_URL && !String(env.BASE_URL).endsWith('/')], ['GROQ_KEY', !!env.GROQ_KEY], ['TAVILY_KEY', !!env.TAVILY_KEY], ['STATS database (visitor report)', !!env.STATS], ['ANTHROPIC_KEY (optional paid backup)', !!env.ANTHROPIC_KEY]];
       return html('<div style="font-family:sans-serif;padding:2rem;line-height:2"><h2>Blog bot setup check</h2>' + rows.map(r => (r[1] ? '✅ ' : '❌ ') + r[0]).join('<br>') +
         (env.BLOG && env.BLOG.get ? '<p>Claude backup calls this month: ' + ((await env.BLOG.get('claude:' + istToday().slice(0, 7))) || 0) + ' of ' + CLAUDE_MAX_CALLS_PER_MONTH + '</p>' : '') +
         '<p style="color:#666">❌ means missing or misnamed. Names must match exactly, in capitals. BASE_URL must not end with a slash.</p></div>');
@@ -507,10 +541,20 @@ async function handle(request, env) {
     if (url.pathname === '/ping') {
       const r = await notify(env, 'Test from your blog bot', 'If you can read this on your phone, notifications work.', '', ['white_check_mark']);
       const fail = await env.BLOG.get('notify:lastfail');
-      return new Response('ntfy answered: ' + r.status + ' ' + r.reply + '\nTopic length: ' + String(env.NTFY_TOPIC || '').length + ' characters' +
+      return new Response('Relay answered: ' + r.status + ' ' + r.reply +
         (fail ? '\nLast failure: ' + fail : '\nNo failures recorded.'));
     }
     if (url.pathname === '/run') return new Response((await daily(env)).join('\n') || 'Nothing due today.');
+    if (url.pathname === '/newsletter') {
+      if (url.searchParams.get('make') === '1') await newsletter(env);
+      const n = JSON.parse((await env.BLOG.get('newsletter:latest')) || 'null');
+      if (!n) return html('<p style="font-family:sans-serif;padding:2rem">No newsletter yet. It is written every Sunday from the week\'s published posts.</p>');
+      return html(`<div style="font-family:sans-serif;padding:2rem;max-width:46rem;line-height:1.6"><h2>Substack newsletter · ${esc(n.date)}</h2>
+<p><b>Subject:</b> ${esc(n.title)}<br><b>Preview text:</b> ${esc(n.summary || '')}</p>
+<p>Copy this into a new Substack post, check it, and publish.</p>
+<button onclick="navigator.clipboard.writeText(document.getElementById('t').value);this.textContent='Copied'" style="padding:.6rem 1rem;font-weight:700">Copy newsletter</button>
+<textarea id="t" style="width:100%;height:60vh;margin-top:1rem;font:14px/1.5 monospace">${esc(n.markdown)}</textarea></div>`);
+    }
     if (url.pathname === '/queue') {
       return html('<div style="font-family:sans-serif;padding:2rem;line-height:1.9;white-space:pre-line;max-width:46rem"><h2>Blog queue</h2>' + esc(queueText(await queue(env))) + '</div>');
     }
@@ -519,7 +563,7 @@ async function handle(request, env) {
       return html('<div style="font-family:sans-serif;padding:2rem;line-height:1.9;white-space:pre-line"><h2>byananya.com on ' + esc(day) + '</h2>' + esc(statsText(await statsFor(env, day))) + '</div>');
     }
     if (url.pathname === '/test') {
-      const type = url.searchParams.get('type') === 'tech' ? 'tech' : 'health';
+      const type = ['tech', 'news'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : 'health';
       const slot = { type, date: addDays(istToday(), 1), id: type + '-test-' + Date.now() };
       const d = await createDraft(env, slot); await sendForApproval(env, d);
       return Response.redirect(draftUrl(env, d.id), 303);
