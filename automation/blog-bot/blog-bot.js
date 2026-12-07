@@ -4,7 +4,7 @@
 //
 // Schedule (India time), two posts a week:
 //   Tuesday: startup news (India first, then YC, Techstars and other global startups)
-//   Friday:  AI tool / tech news
+//   Friday:  global startup wins (YC, Techstars and global startups: big milestones, records, achievements)
 //   Health:  15th, and 30th (last day of the month if there is no 30th)
 //   Sunday:  weekly Substack newsletter draft from the week's posts (Ananya pastes it into Substack)
 //   Draft + notification: the day before. Unapproved drafts get a reminder every morning.
@@ -35,13 +35,13 @@ function lastWorkingDay(y, m) {
   while ([0, 6].includes(new Date(Date.UTC(y, m, d)).getUTCDay())) d--;
   return d;
 }
-// Which posts are due on a given date: Tuesday = startup news, Friday = AI tool, health on the 15th and 30th
+// Which posts are due on a given date: Tuesday = India startup news, Friday = global startup wins, health on the 15th and 30th
 function slotsOn(dateStr) {
   const d = new Date(dateStr + 'T00:00:00Z'), dow = d.getUTCDay(), out = [];
   const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
   if (day === 15 || (lastDay(y, m) >= 30 ? day === 30 : day === lastDay(y, m))) out.push('health');
   if (dow === 2) out.push('news');
-  if (dow === 5) out.push('tech');
+  if (dow === 5) out.push('world');
   return out.map(type => ({ type, date: dateStr, id: type + '-' + dateStr }));
 }
 
@@ -51,7 +51,7 @@ const b64 = s => btoa(unescape(encodeURIComponent(s)));
 const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
 const slugify = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const prettyDate = s => new Date(s + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const label = t => t === 'health' ? 'Health post' : t === 'news' ? 'Startup news post' : 'AI tools post';
+const label = t => t === 'health' ? 'Health post' : t === 'news' ? 'Startup news post (India)' : t === 'world' ? 'Startup wins post (global)' : 'AI tools post';
 
 async function notify(env, title, message, url, tags) {
   // Sends through the Google Apps Script relay in the founders sheet, which puts it on Google Calendar and emails it.
@@ -86,6 +86,9 @@ function brief(type, avoid) {
   if (type === 'health')
     return `Search the web and pick ONE recent (ideally from the last three months), genuinely fascinating health finding that most people have not heard about yet. It can be physical health, mental health, sleep, running, recovery, nutrition science or the brain. It must come from real research or credible reporting. Avoid generic advice topics like "drink more water" or "sleep 8 hours".${recent}
 Write a blog post explaining it: what was found, why it is surprising, and a short practical "what this means for you" part. End with one line in italics: "This is me nerding out, not medical advice."`;
+  if (type === 'world')
+    return `Search the web and pick ONE extraordinary startup story from the last 7 days from a Y Combinator, Techstars or other global startup: a remarkable milestone, record, launch, big funding round or achievement that would make founders say "wow". Prefer young companies over giants, and genuinely good news.${recent}
+Write it like a short news piece with my take: what happened (company, founders, numbers and investors if reported), what the company does, why it is remarkable, and what other founders and operators can learn from it. Keep the facts strictly to the search results.`;
   if (type === 'news')
     return `Search the web and pick ONE startup story from the last 7 days: a funding round, launch, acquisition or big milestone. Look at Indian startups first; if there is nothing strong from India, pick a Y Combinator, Techstars or other global startup. Prefer seed to Series B companies over giants.${recent}
 Write it like a short news piece with my take: what happened (company, founders, amount and investors if reported), what the company does, why it matters, and a short part on the operations problems a team at this stage usually hits next (hiring, processes, tooling). Keep the facts strictly to the search results.`;
@@ -192,7 +195,8 @@ async function groqWrite(env, prompt, search) {
 // Tavily search + Groq writing: both free, very reliable
 function searchQueries(type) {
   const month = new Date(Date.now() + IST).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  if (type === 'news') return ['Indian startup raises funding this week ' + month, 'Y Combinator OR Techstars startup raises seed Series A this week'];
+  if (type === 'news') return ['Indian startup raises funding this week ' + month, 'Indian startup launch milestone achievement this week'];
+  if (type === 'world') return ['Y Combinator startup milestone record achievement this week', 'Techstars OR global startup raises funding launch this week ' + month];
   return type === 'health'
     ? ['surprising new health study ' + month, 'new research sleep exercise brain mental health finding ' + month]
     : ['new AI tool launched this week everyday use', 'Product Hunt new AI app launch ' + month];
@@ -202,7 +206,7 @@ async function tavilyGroq(env, slot, avoid) {
   for (const q of searchQueries(slot.type)) {
     const r = await fetch('https://api.tavily.com/search', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_KEY },
-      body: JSON.stringify({ api_key: env.TAVILY_KEY, query: q, search_depth: 'basic', topic: 'news', days: slot.type === 'news' ? 7 : 30, max_results: 6 })
+      body: JSON.stringify({ api_key: env.TAVILY_KEY, query: q, search_depth: 'basic', topic: 'news', days: ['news', 'world'].includes(slot.type) ? 7 : 30, max_results: 6 })
     });
     if (!r.ok) throw new Error('Tavily search failed ' + r.status);
     for (const x of ((await r.json()).results || [])) if (x.url && !results.some(y => y.url === x.url)) results.push(x);
@@ -289,7 +293,7 @@ async function sendForApproval(env, d, reminder) {
   await notify(env,
     (reminder ? 'Still waiting: ' : 'Draft ready: ') + label(d.type),
     `"${d.title}"\nGoes live ${prettyDate(d.date)} once you approve. Tap to read, edit or approve.`,
-    draftUrl(env, d.id), [d.type === 'health' ? 'running' : d.type === 'news' ? 'newspaper' : 'robot']);
+    draftUrl(env, d.id), [d.type === 'health' ? 'running' : ['news', 'world'].includes(d.type) ? 'newspaper' : 'robot']);
 }
 
 // ---------- publishing ----------
@@ -311,7 +315,7 @@ async function publish(env, d) {
   const list = JSON.parse(unb64(cur.content)).filter(p => p.slug !== slug);
   const domain = String(d.domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
   list.unshift({ slug, title: d.title, date: d.date, summary: d.summary,
-    topic: d.type === 'health' ? 'health' : d.type === 'news' ? 'startup-news' : 'ai-automation',
+    topic: d.type === 'health' ? 'health' : ['news', 'world'].includes(d.type) ? 'startup-news' : 'ai-automation',
     ...(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) ? { domain } : {}) });
   const upd = await gh(env, 'posts/index.json', { method: 'PUT', body: JSON.stringify({ message: 'Add ' + slug + ' to blog', content: b64(JSON.stringify(list, null, 2) + '\n'), sha: cur.sha, branch: 'main' }) });
   if (!upd.ok) throw new Error('GitHub list update failed ' + upd.status);
@@ -563,7 +567,7 @@ async function handle(request, env) {
       return html('<div style="font-family:sans-serif;padding:2rem;line-height:1.9;white-space:pre-line"><h2>byananya.com on ' + esc(day) + '</h2>' + esc(statsText(await statsFor(env, day))) + '</div>');
     }
     if (url.pathname === '/test') {
-      const type = ['tech', 'news'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : 'health';
+      const type = ['tech', 'news', 'world'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : 'health';
       const slot = { type, date: addDays(istToday(), 1), id: type + '-test-' + Date.now() };
       const d = await createDraft(env, slot); await sendForApproval(env, d);
       return Response.redirect(draftUrl(env, d.id), 303);
