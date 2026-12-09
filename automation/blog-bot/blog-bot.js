@@ -124,7 +124,7 @@ function parsePost(d) {
   return { ...post, sources: sources.slice(0, 6) };
 }
 
-const FORMAT = `Return ONLY a JSON object, no other text: {"title": "short, specific, not clickbait", "summary": "one sentence under 20 words", "topic": "3 to 6 word name of the topic", "domain": "the main company's or tool's own website domain like example.com, only if it appears in the sources, otherwise empty", "markdown": "the full post in Markdown, without the title"}`;
+const FORMAT = `Return ONLY a JSON object, no other text: {"title": "short, specific, not clickbait", "summary": "one sentence under 20 words", "topic": "3 to 6 word name of the topic", "domain": "the main company's or tool's own website domain like example.com, only if it appears in the sources, otherwise empty", "founders": "names of the company's founders exactly as named in the sources, comma-separated, otherwise empty", "markdown": "the full post in Markdown, without the title"}`;
 
 async function claudeBudgetOk(env) {
   if (!env.ANTHROPIC_KEY) return false;
@@ -323,6 +323,7 @@ async function publish(env, d) {
   await saveDraft(env, d);
   await rememberTopic(env, d.type, d.topic || d.title);
   await notify(env, 'Published: ' + d.title, 'Live on byananya.com in a minute or two.', `https://byananya.com/blog/${slug}/`, ['tada']);
+  if (['news', 'world'].includes(d.type)) { try { await founderNote(env, d, slug); } catch (e) {} }
 }
 
 // ---------- anonymous visitor stats ----------
@@ -425,6 +426,31 @@ async function weeklyUpdate(env) {
   const q = await queue(env);
   await notify(env, 'Your blog this week', queueText(q), `${env.BASE_URL}/queue?k=${encodeURIComponent(env.ADMIN_KEY)}`, ['calendar']);
   return 'weekly update sent';
+}
+
+// ---------- founder congrats note ----------
+// After a startup post goes live, send Ananya a ready-to-send congrats note for the founder (she sends it herself).
+async function founderNote(env, d, slug) {
+  const url = `https://byananya.com/blog/${slug}/`;
+  const names = String(d.founders || '').split(/,| and /).map(s => s.trim()).filter(Boolean);
+  const first = names[0] || '';
+  const firstName = first.split(' ')[0] || 'there';
+  const company = String(d.topic || d.title).trim();
+  let note = '';
+  if (env.GROQ_KEY) {
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.GROQ_KEY },
+        body: JSON.stringify({ model: 'openai/gpt-oss-120b', reasoning_effort: 'low', max_tokens: 1200, messages: [{ role: 'user', content:
+          `Write a short LinkedIn DM from Ananya to ${first || 'the founder'} congratulating them on the news in this blog post she just wrote about them. Rules: start with "Hi ${firstName}," then go straight to one specific, genuine detail from the post. No "how are you", no pitch, no job talk, no hype words. 3 to 4 short lines. Include the link ${url} with "I wrote about it here". End with the line "If you liked it, I'd be grateful for a share 🙂" and then "Ananya". Plain text only.\n\nPOST TITLE: ${d.title}\nPOST: ${String(d.markdown || '').slice(0, 2500)}` }] }) });
+      const j = await r.json(); note = (j.choices?.[0]?.message?.content || '').trim();
+    } catch (e) {}
+  }
+  if (!note) note = `Hi ${firstName},\n\nCongrats on the news! I wrote about it here: ${url}\n\nIf you liked it, I'd be grateful for a share 🙂\n\nAnanya`;
+  const search = 'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent((first || '') + ' ' + d.title.split(/\s+/).slice(0, 3).join(' '));
+  const msg = `Founder${names.length > 1 ? 's' : ''}: ${names.join(', ') || 'not named in the sources, check the post'}\nFind on LinkedIn: ${search}\nEmail subject if you email instead: Wrote about ${d.title.split(/\s+/).slice(0, 2).join(' ')} on my blog 🎉\n\n--- copy this ---\n${note}`;
+  await notify(env, 'Send a congrats note' + (first ? ' to ' + first : ''), msg, search, ['handshake']);
+  try { await env.BLOG.put('founder:last', JSON.stringify({ slug, names, note, at: new Date().toISOString() })); } catch (e) {}
 }
 
 // ---------- Sunday Substack newsletter draft ----------
