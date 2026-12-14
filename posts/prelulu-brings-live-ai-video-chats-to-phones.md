@@ -1,15 +1,18 @@
-## A Fresh Way to Talk to AI
-I recently stumbled on **Prelulu**, an app that turns a typical chatbot into a live‑video conversation. Launched on Product Hunt on November 4, 2026, the service lets an AI‑generated character appear on screen, speak, and even mimic facial expressions while you ask questions or tell a story. The interaction feels more like a video call than typing into a text box, and the novelty is enough to make you pause and smile.
+## Talking to AI on a video call
 
-## How It Works
-Prelulu builds on a proprietary model that powers both the consumer app and a developer‑facing API called **Realtime Avatar**. When you open the app, you select or create an avatar, then start a video call. The AI listens to your voice, processes the input, and streams back a synchronized video of the avatar responding in real time. You can interrupt, change topics, or even ask the avatar to demonstrate a facial expression—everything happens on the fly, not as a pre‑recorded clip.
+Prelulu is an app that turns a chatbot into a live video conversation. It launched on Product Hunt on November 4, 2026. An AI character appears on screen, talks and makes facial expressions while you ask questions or tell it a story. It's closer to a video call than to typing into a box, and honestly it made me smile.
 
-The underlying technology is similar to other real‑time avatar platforms, but Prelulu distinguishes itself with a consumer‑first design. The UI is minimal: a single button to start a chat, a small toolbar for avatar customization, and a text field for optional typed prompts. The app also supports a “story mode,” where you can co‑author a narrative with the avatar, watching the scene evolve as you both add lines.
+## How it works
 
-## Why It Feels Useful
-What strikes me about Prelulu is its blend of playfulness and practicality. For people who miss the spontaneity of a face‑to‑face conversation but are limited to text, this feels like a bridge. It could be handy for language learners who want to practice speaking with a responsive partner, or for creators who need a quick visual prototype of a character without hiring an animator. Because the same model is offered as an API, developers can embed live avatars into games, education tools, or customer‑service portals, expanding the use cases beyond the consumer app.
+Prelulu runs on its own model, which powers both the app and a developer API called Realtime Avatar. You open the app, pick or create an avatar and start a call. The AI listens to you and streams back video of the avatar answering in real time. You can interrupt it, change topic or ask it to pull a face. None of it is pre-recorded.
 
-Overall, Prelulu feels like a delightful experiment that could grow into a useful everyday tool. It’s not a headline‑grabbing AI breakthrough, but it adds a human touch to digital conversation in a way that feels both fresh and accessible.
+Other real-time avatar platforms exist. Prelulu's difference is that it's built for regular people first. The screen is simple: one button to start a chat, a small toolbar to change your avatar, and a text box if you'd rather type. There's also a story mode where you and the avatar write a story together and watch the scene change as you add lines.
+
+## Who it's for
+
+It's playful, but I can see real uses. Language learners could practise speaking with something that actually responds. Creators could mock up a character without hiring an animator. And since the model is also an API, developers can put live avatars into games, learning apps or customer support.
+
+It won't make headlines next to the big AI launches. I still think it's a smart, small idea, and I'd like to see where the language-learning side goes.
 
 ## Sources
 

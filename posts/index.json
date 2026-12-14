@@ -1,50 +1,50 @@
 [
   {
     "slug": "yc-backs-21-year-old-s-ai-video-analysis-startup-interlatent",
-    "title": "YC backs 21‑year‑old’s AI video‑analysis startup Interlatent",
+    "title": "YC backs 21-year-old Ryan Nene's AI video startup Interlatent",
     "date": "2026-12-11",
-    "summary": "Ryan Nene’s Interlatent lands Y Combinator funding to power AI video analytics.",
+    "summary": "Ryan Nene's Interlatent lands Y Combinator funding to power AI video analytics.",
     "topic": "startup-news"
   },
   {
     "slug": "soket-ai-secures-27m-seed-round-with-government-backing",
-    "title": "Soket AI Secures $27M Seed Round with Government Backing",
+    "title": "Soket AI raises $27M, and most of it comes from the government",
     "date": "2026-12-08",
     "summary": "Soket AI raises $27M, mostly as cloud credits from IndiaAI Mission, to build sovereign AI models.",
     "topic": "startup-news"
   },
   {
     "slug": "lindy-a-quiet-ai-assistant-for-your-inbox-and-calendar",
-    "title": "Lindy: A Quiet AI Assistant for Your Inbox and Calendar",
+    "title": "Lindy, a quiet AI assistant for your inbox and calendar",
     "date": "2026-11-30",
-    "summary": "Lindy streamlines email and scheduling without the hype.",
+    "summary": "Lindy handles email and scheduling without the hype.",
     "topic": "tech",
     "domain": "lindy.ai"
   },
   {
     "slug": "how-pink-noise-can-supercharge-your-brain-s-nighttime-cleanu",
-    "title": "How Pink Noise Can Supercharge Your Brain’s Nighttime Cleanup",
+    "title": "Pink noise might help your brain clean itself at night",
     "date": "2026-11-30",
-    "summary": "Gentle pink noise bursts during sleep amplify the brain’s waste‑removal waves.",
+    "summary": "Short pink noise bursts during deep sleep made the brain's cleaning waves stronger.",
     "topic": "health"
   },
   {
     "slug": "snappyid-instant-passport-photo-fixes-at-home",
-    "title": "SnappyID: Instant Passport Photo Fixes at Home",
+    "title": "SnappyID fixes passport photos at home",
     "date": "2026-11-20",
-    "summary": "A tiny tool that tweaks passport photos instantly.",
+    "summary": "A small web tool that fixes passport photos you take at home.",
     "topic": "tech"
   },
   {
     "slug": "when-overtraining-keeps-dopamine-high",
-    "title": "When Overtraining Keeps Dopamine High",
+    "title": "When overtraining keeps dopamine high",
     "date": "2026-11-15",
     "summary": "Intense exercise may leave dopamine elevated, affecting rest and recovery.",
     "topic": "health"
   },
   {
     "slug": "prelulu-brings-live-ai-video-chats-to-phones",
-    "title": "Prelulu Brings Live AI Video Chats to Phones",
+    "title": "Prelulu brings live AI video chats to phones",
     "date": "2026-11-10",
     "summary": "Prelulu lets you talk to AI avatars via live video on mobile.",
     "topic": "tech",
@@ -62,7 +62,7 @@
     "slug": "work-email-on-my-own-domain",
     "title": "Setting up a work email on my own domain",
     "date": "2026-10-31",
-    "summary": "Namecheap forwarding, Gmail’s Send-as, and one deliverability check.",
+    "summary": "Namecheap forwarding, Gmail's Send-as, and one deliverability check.",
     "topic": "build-logs",
     "cover": "assets/covers/work-email.jpg"
   }

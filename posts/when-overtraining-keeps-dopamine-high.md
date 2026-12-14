@@ -1,18 +1,20 @@
-## The Unexpected Brain Signal From Overtraining
+## Overtraining and a dopamine surprise
 
-A recent study from Brazil examined mice on an intense exercise regimen and found something a bit counter‑intuitive: dopamine, the neurotransmitter we usually associate with motivation and reward, stayed elevated even during the animals’ rest periods. In a normally balanced system, dopamine spikes during activity and falls back when you’re winding down. Here, the brain’s “off‑switch” didn’t quite work.
+A recent study from Brazil looked at mice on a very intense exercise programme and found something odd. Dopamine, the brain chemical tied to motivation and reward, stayed high even while the mice were resting. Normally dopamine goes up during activity and drops when you wind down. In these mice, the off switch didn't really work.
 
-## Why It Catches My Eye
+## Why it caught my eye
 
-We all know a good run can feel rewarding because dopamine spikes, but the persistence of that spike after the workout ends is surprising. The researchers observed that the mice’s dopamine levels remained high when they should have been low, hinting that chronic, high‑intensity training can disrupt the usual regulatory cycle. If the same mechanism applies to people, it could help explain why some athletes report lingering anxiety, insomnia, or a constant sense of being on edge even on rest days.
+A good run feels rewarding partly because of dopamine. I expected that. What surprised me is that it didn't come back down afterwards. The levels stayed high exactly when they should have been low, which suggests that constant hard training can mess with how the brain regulates it.
 
-## What This Means for Your Routine
+These were mice, so it might not carry over to people. But if it does, it could explain why some athletes feel anxious, sleep badly or stay on edge even on rest days.
 
-- **Watch the volume**: Consistently pushing very high‑intensity sessions may warrant more low‑intensity or rest days to let your dopamine system reset.
-- **Prioritize recovery**: Light stretching, meditation, or simply doing nothing isn’t just for sore muscles; it may give your brain a chance to bring dopamine back to baseline.
-- **Listen to sleep cues**: Trouble falling asleep after a hard workout could signal that dopamine is still riding high. Scheduling the most demanding sessions earlier in the day can help.
+## What this means for your routine
 
-Treating rest as a biological necessity rather than an optional luxury can keep both your muscles *and* your mind in better shape.
+- Watch how much hard training you stack up. If most of your week is high intensity, add easier days or proper rest days so your dopamine system can reset.
+- Take recovery seriously. Light stretching, meditation or doing nothing at all may help your brain settle back to normal, not just your muscles.
+- Notice your sleep. If you can't fall asleep after a hard session, your dopamine might still be high. Moving tough workouts earlier in the day can help.
+
+Rest is part of training. Your legs need it, and apparently so does your brain.
 
 *This is me nerding out, not medical advice.*
 

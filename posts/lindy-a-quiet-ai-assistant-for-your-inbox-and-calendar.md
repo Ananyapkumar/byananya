@@ -1,16 +1,20 @@
-## What Lindy Is
-Lindy is a U.S.-based AI assistant that sits between you and your inbox, calendar, and meeting invites. It can read, sort, and draft replies to emails, suggest meeting times, and handle follow‑ups, all through a simple chat interface that can also be shared in Slack.
+## What Lindy is
 
-## Why It Caught My Eye
-I keep seeing headlines about massive language models, but Lindy feels more like a helpful coworker than a flashy demo. The description emphasizes that it “handles your inbox, meetings, calendar, and follow‑ups,” which is exactly the kind of low‑level friction that eats up a professional’s day. The fact that a whole team can share a single Lindy instance in Slack makes it feel collaborative rather than a personal gadget you have to manage yourself.
+Lindy is a US-based AI assistant that sits between you and your inbox, calendar and meeting invites. It can read and sort emails, draft replies, suggest meeting times and handle follow-ups, all through a simple chat that your team can also share in Slack.
 
-## How It Could Fit Into Everyday Work
-Imagine you get a flood of meeting requests on a Monday morning. Instead of manually scanning each thread, Lindy could propose time slots, send tentative invites, and even draft polite declines for conflicts. For email threads that need a quick acknowledgment, it can generate short replies that you approve with a tap. The tool promises to let you focus on the “work that matters” while it deals with the repetitive back‑and‑forth.
+## Why it caught my eye
 
-## Limits and Caveats
-Lindy is still early in its rollout, so access may be limited to invited users or specific plans. It currently integrates with Slack, which is great for teams already on that platform, but the lack of native integrations with other chat tools could be a barrier for some. Privacy is another point to watch: the assistant processes email content to generate responses, so organizations will need to review how data is stored and whether it complies with their security policies.
+Most AI headlines are about huge language models. Lindy feels more like a helpful coworker. Its own description says it "handles your inbox, meetings, calendar, and follow-ups", which is exactly the small stuff that eats a workday. And because a whole team can share one Lindy in Slack, it's less of a personal gadget you have to babysit.
 
-Overall, Lindy feels like a modest but clever piece of automation that could quietly improve daily productivity for anyone drowning in inbox noise.
+## How it could fit into a normal week
+
+Say it's Monday morning and you have a pile of meeting requests. Instead of going through every thread, Lindy could suggest times, send tentative invites and draft polite no's for the clashes. For emails that only need a quick "got it", it writes a short reply and you approve it with a tap. The pitch is that you get to focus on real work while it handles the back-and-forth.
+
+## Limits
+
+It's still early, so access may be limited to invited users or certain plans. It works with Slack, which is great if your team lives there, but teams on other chat tools miss out. And privacy matters. It reads your email to write replies, so companies will want to check how that data is stored and whether it fits their security rules.
+
+As someone who does a lot of calendar juggling, I'd happily hand Lindy the meeting requests. The email replies I'd still want to read before they go out.
 
 ## Sources
 
