@@ -7,14 +7,6 @@
   <description>Startup news from India, YC and beyond, AI automation guides, build logs and running notes by Ananya P Kumar.</description>
   <language>en-in</language>
   <item>
-    <title>WhatsApp, Instagram and Facebook went down. Here is how you build apps that survive it</title>
-    <link>https://byananya.com/blog/meta-outage-whatsapp-instagram-facebook-down/</link>
-    <guid isPermaLink="true">https://byananya.com/blog/meta-outage-whatsapp-instagram-facebook-down/</guid>
-    <pubDate>Mon, 14 Dec 2026 03:30:00 GMT</pubDate>
-    <category>Startups, tech &amp; AI</category>
-    <description>Meta&#39;s apps went quiet worldwide this morning. What we know, and how to design apps that fail gracefully.</description>
-  </item>
-  <item>
     <title>YC backs 21‑year‑old’s AI video‑analysis startup Interlatent</title>
     <link>https://byananya.com/blog/yc-backs-21-year-old-s-ai-video-analysis-startup-interlatent/</link>
     <guid isPermaLink="true">https://byananya.com/blog/yc-backs-21-year-old-s-ai-video-analysis-startup-interlatent/</guid>
