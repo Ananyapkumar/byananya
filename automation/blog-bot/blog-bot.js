@@ -78,8 +78,15 @@ const VOICE = `Write as Ananya, in first person: warm, curious, a little witty, 
 Hard rules:
 - Do not invent personal experiences. Never claim "I tried it", "I've been using it", or anything that happened to me. Opinions are fine ("I find this wild").
 - Only state facts you found in the search results. No made-up numbers, quotes, names or dates.
-- No hype words like "revolutionary", "game-changer", "delve", "in today's fast-paced world". No generic AI-sounding filler.
-- Do not write a sources section; it is added automatically.`;
+- Do not write a sources section; it is added automatically.
+Sound like a real person wrote this, not an AI:
+- Plain, everyday words. Never use: delve, tapestry, landscape, realm, navigate, leverage, robust, seamless, pivotal, crucial, testament, intricate, foster, elevate, unlock, harness, game-changer, revolutionary, cutting-edge, ever-evolving, bustling, vibrant, nuanced, multifaceted, showcase, underscore, paradigm, synergy, groundbreaking, transformative, unprecedented, embark, journey (unless literal), meticulous, beacon.
+- Never use stock phrases: "in today's fast-paced world", "in the ever-evolving", "imagine a world", "have you ever wondered", "let's dive in", "let's break it down", "here's the thing", "buckle up", "it's worth noting", "it's important to note", "it's important to remember", "in conclusion", "ultimately", "at the end of the day", "only time will tell", "the future is bright", "one thing is clear", "this isn't just", "more than just", "a testament to", "plays a crucial role", "marks a significant milestone", "we've all been there".
+- No "not X, but Y" or "it's not about X, it's about Y" constructions. No rhetorical question answered by yourself ("The result? Chaos."). No colon reveals ("The secret: consistency."). No one-line dramatic paragraphs.
+- Do not group things in threes by habit. Vary sentence length a lot: some very short, some longer and looser. Let paragraphs be different lengths and shapes.
+- Punctuation: no em dashes or en dashes at all; use commas, full stops or brackets. No semicolons. At most one exclamation mark in the whole post. No emojis. No bold or italics inside paragraphs (the medical-advice line is the only italics). Subheadings in sentence case, short and plain, not clever.
+- Do not end with a summary that repeats the intro, and no "Key takeaways" section. End on a specific thought, opinion or question, then stop.
+- Be specific: names, numbers, places and dates from the sources beat general claims. Have a real opinion and commit to it. Skip anything obvious. It is fine to sound a little informal.`;
 
 function brief(type, avoid) {
   const recent = avoid.length ? `\nDo NOT pick any of these recent topics: ${avoid.join('; ')}.` : '';
@@ -267,7 +274,64 @@ async function reviseDraft(env, draft, feedback) {
   if (!p && env.GEMINI_KEY) { try { p = parsePost(await gemini(env, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, responseMimeType: 'application/json' } })); } catch (e) { err = e.message; } }
   if (!p && (await claudeBudgetOk(env))) p = await claude(env, prompt, false);
   if (!p) throw new Error('Could not rewrite right now (' + err.slice(0, 120) + ')');
-  return { ...p, sources: draft.sources };
+  return { ...(await humanize(env, p)), sources: draft.sources };
+}
+
+
+// ---------- humanising: strip common AI-writing tells ----------
+const AI_WORDS = ['delve','delves','delving','tapestry','landscape','realm','leverage','leverages','leveraging','robust','seamless','seamlessly','pivotal','crucial','testament','intricate','foster','fosters','elevate','elevates','unlock','unlocks','unlocking','harness','harnessing','game-changer','game changer','revolutionary','revolutionize','revolutionise','cutting-edge','ever-evolving','bustling','vibrant','nuanced','multifaceted','showcase','showcases','showcasing','underscore','underscores','underscoring','paradigm','synergy','groundbreaking','transformative','unprecedented','embark','embarks','meticulous','meticulously','beacon','navigate the','navigating the','critical','non-negotiable','fascinating','war-chest','war chest','game plan','realm of','in essence','moreover','furthermore','additionally','notably','boasts','empower','empowers','empowering','streamline','streamlines','holistic','supercharge','supercharges'];
+const AI_PHRASES = ["in today's fast-paced","fast-paced world","in the ever-evolving","imagine a world","have you ever wondered","let's dive","dive in","deep dive","let's break it down","here's the thing","buckle up","it's worth noting","worth noting that","it's important to note","it's important to remember","in conclusion","at the end of the day","only time will tell","the future is bright","one thing is clear","this isn't just","it's not just","isn't just about","more than just","a testament to","plays a crucial role","marks a significant","we've all been there","key takeaways","in summary","whether you're a","look no further","stay tuned","the bottom line","it'll be interesting to watch","it will be interesting to see","remains to be seen","pressure point","signals that","positioning itself","not just on","when it comes to","a reminder that","what does this mean","why does this matter","here's why","the takeaway"];
+function aiTells(text) {
+  const t = ' ' + String(text || '').toLowerCase().replace(/[\u2018\u2019]/g, "'") + ' ';
+  const hits = [];
+  for (const w of AI_WORDS) if (new RegExp('[^a-z]' + w.replace(/[-]/g, '[- ]') + '[^a-z]').test(t)) hits.push(w);
+  for (const p of AI_PHRASES) if (t.includes(p)) hits.push('"' + p + '"');
+  if (/\bnot (just |only |merely )?[^.,;!?]{1,40}, but\b/.test(t) || /it's not about [^.]{1,40}, it's about/.test(t)) hits.push('"not X, but Y" pattern');
+  if (/\?\s+[a-z ]{1,20}\.\s/.test(t) && (t.match(/\?\s/g) || []).length > 2) hits.push('too many rhetorical questions');
+  if ((t.match(/!/g) || []).length > 1) hits.push('several exclamation marks');
+  return [...new Set(hits)];
+}
+function cleanPunctuation(md) {
+  return String(md || '').split('\n').map(line => {
+    if (/^\s*(```|\|)/.test(line)) return line;
+    let l = line
+      .replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'")
+      .replace(/\s*[\u2014\u2013]\s*$/g, '.')
+      .replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, '$1 to $2')
+      .replace(/\s+[\u2014\u2013]\s+|[\u2014]/g, ', ')
+      .replace(/[\u2013\u2011\u2010]/g, '-').replace(/\u00A0/g, ' ')
+      .replace(/\u2026/g, '...')
+      .replace(/;\s+/g, '. ')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?\s?/gu, '');
+    if (!/^\s*#/.test(l)) l = l.replace(/\*\*([^*]+)\*\*/g, '$1');
+    l = l.replace(/\. ([a-z])/g, (m, c) => '. ' + c.toUpperCase()).replace(/,\s*,/g, ',').replace(/,\s*\./g, '.');
+    return l;
+  }).join('\n');
+}
+// Rewrites only the flagged parts, keeps facts, then cleans punctuation. Never throws: a failed rewrite keeps the original.
+async function humanize(env, post) {
+  const out = { ...post, title: cleanPunctuation(post.title).replace(/\.$/, ''), summary: cleanPunctuation(post.summary), markdown: cleanPunctuation(post.markdown) };
+  let tells = aiTells(out.title + ' ' + out.markdown);
+  for (let round = 0; round < 2 && tells.length && env.GROQ_KEY; round++) {
+    try {
+      const fix = await groqChat(env, `This blog post was flagged for sounding AI-written. Edit it so it reads like a real person wrote it. Fix these problems: ${tells.join(', ')}.
+Replace every flagged word or phrase with plain everyday wording or cut it. Also vary the sentence rhythm and remove any other robotic phrasing you notice. Do not use em dashes, semicolons or emojis.
+Keep every fact, name, number, link, subheading and the overall length. Do not add new facts. Keep it first person as Ananya.
+
+Return ONLY a JSON object: {"title": "...", "summary": "...", "markdown": "..."}
+
+TITLE: ${out.title}
+SUMMARY: ${out.summary}
+
+${out.markdown}`);
+      if (fix && fix.markdown && fix.markdown.length > out.markdown.length * 0.7) {
+        out.title = cleanPunctuation(fix.title || out.title).replace(/\.$/, ''); out.summary = cleanPunctuation(fix.summary || out.summary); out.markdown = cleanPunctuation(fix.markdown);
+        tells = aiTells(out.title + ' ' + out.markdown);
+      } else break;
+    } catch (e) { break; }
+  }
+  out.tells = tells;
+  return out;
 }
 
 // ---------- drafts ----------
@@ -281,7 +345,7 @@ async function rememberTopic(env, type, topic) {
 
 async function createDraft(env, slot, extraAvoid) {
   const avoid = (await recentTopics(env, slot.type)).concat(extraAvoid || []);
-  const p = await writeDraft(env, slot, avoid);
+  const p = await humanize(env, await writeDraft(env, slot, avoid));
   const draft = { ...slot, ...p, status: 'pending', createdAt: new Date().toISOString() };
   await saveDraft(env, draft);
   return draft;
@@ -292,7 +356,8 @@ const draftUrl = (env, id) => `${env.BASE_URL}/draft/${id}?k=${encodeURIComponen
 async function sendForApproval(env, d, reminder) {
   await notify(env,
     (reminder ? 'Still waiting: ' : 'Draft ready: ') + label(d.type),
-    `"${d.title}"\nGoes live ${prettyDate(d.date)} once you approve. Tap to read, edit or approve.`,
+    `"${d.title}"\nGoes live ${prettyDate(d.date)} once you approve. Tap to read, edit or approve.` +
+      (d.tells && d.tells.length ? `\nStill sounds AI-ish here, worth a look: ${d.tells.join(', ')}` : '\nStyle check: no AI giveaways found.'),
     draftUrl(env, d.id), [d.type === 'health' ? 'running' : ['news', 'world'].includes(d.type) ? 'newspaper' : 'robot']);
 }
 
@@ -442,7 +507,7 @@ async function founderNote(env, d, slug) {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.GROQ_KEY },
         body: JSON.stringify({ model: 'openai/gpt-oss-120b', reasoning_effort: 'low', max_tokens: 1200, messages: [{ role: 'user', content:
-          `Write a short LinkedIn DM from Ananya to ${first || 'the founder'} congratulating them on the news in this blog post she just wrote about them. Rules: start with "Hi ${firstName}," then go straight to one specific, genuine detail from the post. No "how are you", no pitch, no job talk, no hype words. 3 to 4 short lines. Include the link ${url} with "I wrote about it here". End with the line "If you liked it, I'd be grateful for a share 🙂" and then "Ananya". Plain text only.\n\nPOST TITLE: ${d.title}\nPOST: ${String(d.markdown || '').slice(0, 2500)}` }] }) });
+          `Write a short LinkedIn DM from Ananya to ${first || 'the founder'} congratulating them on the news in this blog post she just wrote about them. Rules: start with "Hi ${firstName}," then go straight to one specific, genuine detail from the post. No "how are you", no pitch, no job talk, no hype words, no em dashes, nothing that sounds AI-written. 3 to 4 short lines. Include the link ${url} with "I wrote about it here". End with the line "If you liked it, I'd be grateful for a share 🙂" and then "Ananya". Plain text only.\n\nPOST TITLE: ${d.title}\nPOST: ${String(d.markdown || '').slice(0, 2500)}` }] }) });
       const j = await r.json(); note = (j.choices?.[0]?.message?.content || '').trim();
     } catch (e) {}
   }
@@ -476,6 +541,7 @@ POSTS: ${JSON.stringify(posts)}`;
   if (env.GROQ_KEY) { try { p = await groqChat(env, prompt); } catch (e) { err = e.message; } }
   if (!p && env.GEMINI_KEY) { try { p = parsePost(await gemini(env, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, responseMimeType: 'application/json' } })); } catch (e) { err = e.message; } }
   if (!p) return 'newsletter failed: ' + err.slice(0, 120);
+  p = await humanize(env, p);
   await env.BLOG.put('newsletter:latest', JSON.stringify({ ...p, date: today }));
   await notify(env, 'Substack newsletter ready: ' + p.title, 'Copy it into Substack and hit publish (about 2 minutes).\n\n' + p.markdown,
     `${env.BASE_URL}/newsletter?k=${encodeURIComponent(env.ADMIN_KEY)}`, ['email']);
