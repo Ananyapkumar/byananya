@@ -59,7 +59,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .statement { display: grid; grid-template-columns: 1.2fr .8fr; gap: 3rem; align-items: center; padding: 5rem 0 2rem; border-top: 1px solid var(--line); }
 .statement h2 { font-size: clamp(1.8rem, 3.8vw, 3rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; }
 .statement h2 em { font-style: normal; color: var(--muted); }
-.statement .photo { aspect-ratio: 4 / 5; width: min(100%, calc(72vh * 0.8)); justify-self: end; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.statement .photo { aspect-ratio: 4 / 5; width: min(100%, calc(86vh * 0.8)); justify-self: center; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 
 /* section heads */
 section.block { padding-top: 6rem; }
