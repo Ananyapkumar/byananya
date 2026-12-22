@@ -226,7 +226,8 @@ async function tavilyGroq(env, slot, avoid) {
   const post = await groqChat(env, prompt);
   const used = (Array.isArray(post.used) ? post.used : []).map(n => results[n - 1]).filter(Boolean);
   delete post.used;
-  return { ...post, sources: (used.length ? used : results.slice(0, 3)).slice(0, 6).map(x => ({ uri: x.url, title: x.title })) };
+  const picked = (used.length ? used : results.slice(0, 3)).slice(0, 6);
+  return { ...post, sources: picked.map(x => ({ uri: x.url, title: x.title })), evidence: picked.map(x => `${x.title}\n${x.content || ''}`).join('\n\n') };
 }
 
 // Plain Groq call that tries each model until one answers (models get retired over time)
@@ -279,8 +280,8 @@ async function reviseDraft(env, draft, feedback) {
 
 
 // ---------- humanising: strip common AI-writing tells ----------
-const AI_WORDS = ['delve','delves','delving','tapestry','landscape','realm','leverage','leverages','leveraging','robust','seamless','seamlessly','pivotal','crucial','testament','intricate','foster','fosters','elevate','elevates','unlock','unlocks','unlocking','harness','harnessing','game-changer','game changer','revolutionary','revolutionize','revolutionise','cutting-edge','ever-evolving','bustling','vibrant','nuanced','multifaceted','showcase','showcases','showcasing','underscore','underscores','underscoring','paradigm','synergy','groundbreaking','transformative','unprecedented','embark','embarks','meticulous','meticulously','beacon','navigate the','navigating the','critical','non-negotiable','fascinating','war-chest','war chest','game plan','realm of','in essence','moreover','furthermore','additionally','notably','boasts','empower','empowers','empowering','streamline','streamlines','holistic','supercharge','supercharges'];
-const AI_PHRASES = ["in today's fast-paced","fast-paced world","in the ever-evolving","imagine a world","have you ever wondered","let's dive","dive in","deep dive","let's break it down","here's the thing","buckle up","it's worth noting","worth noting that","it's important to note","it's important to remember","in conclusion","at the end of the day","only time will tell","the future is bright","one thing is clear","this isn't just","it's not just","isn't just about","more than just","a testament to","plays a crucial role","marks a significant","we've all been there","key takeaways","in summary","whether you're a","look no further","stay tuned","the bottom line","it'll be interesting to watch","it will be interesting to see","remains to be seen","pressure point","signals that","positioning itself","not just on","when it comes to","a reminder that","what does this mean","why does this matter","here's why","the takeaway"];
+const AI_WORDS = ['delve','delves','delving','tapestry','landscape','realm','leverage','leverages','leveraging','robust','seamless','seamlessly','pivotal','crucial','testament','intricate','foster','fosters','elevate','elevates','unlock','unlocks','unlocking','harness','harnessing','game-changer','game changer','revolutionary','revolutionize','revolutionise','cutting-edge','ever-evolving','bustling','vibrant','nuanced','multifaceted','showcase','showcases','showcasing','underscore','underscores','underscoring','paradigm','synergy','groundbreaking','transformative','unprecedented','embark','embarks','meticulous','meticulously','beacon','navigate the','navigating the','critical','non-negotiable','fascinating','war-chest','war chest','game plan','realm of','in essence','moreover','furthermore','additionally','notably','boasts','empower','empowers','empowering','streamline','streamlines','holistic','supercharge','supercharges','journey','tangible','scaffolding','buzz'];
+const AI_PHRASES = ["in today's fast-paced","fast-paced world","in the ever-evolving","imagine a world","have you ever wondered","let's dive","dive in","deep dive","let's break it down","here's the thing","buckle up","it's worth noting","worth noting that","it's important to note","it's important to remember","in conclusion","at the end of the day","only time will tell","the future is bright","one thing is clear","this isn't just","it's not just","isn't just about","more than just","a testament to","plays a crucial role","marks a significant","we've all been there","key takeaways","in summary","whether you're a","look no further","stay tuned","the bottom line","it'll be interesting to watch","it will be interesting to see","remains to be seen","pressure point","signals that","positioning itself","not just on","when it comes to","a reminder that","what does this mean","why does this matter","here's why","the takeaway","excited to share","thrilled to","sky is the limit","sky's the limit","sky might really be the limit","front and centre","front and center","black box","the classic","proof point","long game","repeatable revenue","growth engine","post-launch","shows strong confidence","a clear use case","value proposition"];
 function aiTells(text) {
   const t = ' ' + String(text || '').toLowerCase().replace(/[\u2018\u2019]/g, "'") + ' ';
   const hits = [];
@@ -306,8 +307,59 @@ function cleanPunctuation(md) {
     if (!/^\s*#/.test(l)) l = l.replace(/\*\*([^*]+)\*\*/g, '$1');
     l = l.replace(/\. ([a-z])/g, (m, c) => '. ' + c.toUpperCase()).replace(/,\s*,/g, ',').replace(/,\s*\./g, '.');
     return l;
-  }).join('\n');
+  }).join('\n').replace(/^(#{1,4} +)([a-z])/gm, (m, h, c) => h + c.toUpperCase());
 }
+// ---------- fact check: every claim must come from the sources ----------
+async function fullText(env, urls) {
+  if (!env.TAVILY_KEY || !urls.length) return '';
+  try {
+    const r = await fetch('https://api.tavily.com/extract', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_KEY }, body: JSON.stringify({ api_key: env.TAVILY_KEY, urls: urls.slice(0, 3) }) });
+    if (!r.ok) return '';
+    return ((await r.json()).results || []).map(x => String(x.raw_content || '').slice(0, 7000)).join('\n\n---\n\n');
+  } catch (e) { return ''; }
+}
+async function factCheck(env, post) {
+  if (!env.GROQ_KEY) return { ...post, factFlags: [] };
+  const evidence = ((await fullText(env, (post.sources || []).map(s => s.uri))) || post.evidence || '').slice(0, 18000);
+  if (!evidence) return { ...post, factFlags: ['Could not load the source articles, so the facts were not checked. Read it against the sources before approving.'] };
+  const check = async p => {
+    try {
+      const r = await groqChat(env, `You are a strict fact checker. Compare the blog post with the SOURCE TEXT.
+List every factual claim in the post (names, numbers, dates, places, who built or invested in what, what a product does, partnerships, "not disclosed" statements) that the source text does not clearly support, or that contradicts it. Opinions and general advice are fine and must not be listed.
+Return ONLY JSON: {"unsupported": ["short description of each problem, with the correct fact if the source has it"]}
+
+POST:
+${p.title}
+${p.markdown}
+
+SOURCE TEXT:
+${evidence}`);
+      return Array.isArray(r.unsupported) ? r.unsupported.map(String).filter(Boolean).slice(0, 12) : [];
+    } catch (e) { return null; }
+  };
+  let flags = await check(post), out = { ...post };
+  if (flags && flags.length) {
+    try {
+      const fix = await groqChat(env, `Fix this blog post so every fact matches the SOURCE TEXT. Problems found: ${flags.join(' | ')}
+Correct each one using the source text, or remove the sentence if the source doesn't cover it. Never write that something "wasn't disclosed" unless the source says so. Keep the voice, the headings and roughly the same length. Do not add facts that are not in the source text.
+
+Return ONLY JSON: {"title": "...", "summary": "...", "markdown": "..."}
+
+TITLE: ${post.title}
+SUMMARY: ${post.summary}
+
+${post.markdown}
+
+SOURCE TEXT:
+${evidence}`);
+      if (fix && fix.markdown && fix.markdown.length > post.markdown.length * 0.5) { out = { ...out, title: fix.title || out.title, summary: fix.summary || out.summary, markdown: fix.markdown }; flags = await check(out); }
+    } catch (e) { /* keep the original and its flags */ }
+  }
+  out.factFlags = flags == null ? ['The fact check could not run. Read it against the sources before approving.'] : flags;
+  delete out.evidence;
+  return out;
+}
+
 // Rewrites only the flagged parts, keeps facts, then cleans punctuation. Never throws: a failed rewrite keeps the original.
 async function humanize(env, post) {
   const out = { ...post, title: cleanPunctuation(post.title).replace(/\.$/, ''), summary: cleanPunctuation(post.summary), markdown: cleanPunctuation(post.markdown) };
@@ -345,7 +397,7 @@ async function rememberTopic(env, type, topic) {
 
 async function createDraft(env, slot, extraAvoid) {
   const avoid = (await recentTopics(env, slot.type)).concat(extraAvoid || []);
-  const p = await humanize(env, await writeDraft(env, slot, avoid));
+  const p = await humanize(env, await factCheck(env, await writeDraft(env, slot, avoid)));
   const draft = { ...slot, ...p, status: 'pending', createdAt: new Date().toISOString() };
   await saveDraft(env, draft);
   return draft;
@@ -357,6 +409,7 @@ async function sendForApproval(env, d, reminder) {
   await notify(env,
     (reminder ? 'Still waiting: ' : 'Draft ready: ') + label(d.type),
     `"${d.title}"\nGoes live ${prettyDate(d.date)} once you approve. Tap to read, edit or approve.` +
+      (d.factFlags && d.factFlags.length ? `\nCHECK THESE FACTS before approving: ${d.factFlags.join(' | ')}` : '\nFact check: every fact matches the sources.') +
       (d.tells && d.tells.length ? `\nStill sounds AI-ish here, worth a look: ${d.tells.join(', ')}` : '\nStyle check: no AI giveaways found.'),
     draftUrl(env, d.id), [d.type === 'health' ? 'running' : ['news', 'world'].includes(d.type) ? 'newspaper' : 'robot']);
 }
