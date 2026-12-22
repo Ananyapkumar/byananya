@@ -1,17 +1,24 @@
-## A new showcase for Indian hardware
+## Custom parts, starting from one
 
-ZeroMOQ, the Bangalore‑based hardware startup, used the CODISSIA Trade Fair in Coimbatore (Dec 9‑13) to unveil its latest product milestone – a platform that puts its manufacturability scoring engine front and centre. The engine, built in partnership with ZIDCO, evaluates a design’s production risk before it reaches the shop floor, helping robotics, drone and automotive firms decide whether a part is ready for manufacturing.
+ZeroMOQ is a Bengaluru manufacturing platform for hardware startups, SMEs and OEMs. The name says what it does: there's no minimum order quantity. You can order one part or scale up to a lakh, across 3D printing, CNC, sheet metal, injection moulding, vacuum casting and forging. Every order gets a design-for-manufacturing (DFM) review.
 
-## Why the launch matters
+That matters more than it sounds. A usual manufacturer wants 500 to 1,000 units before it will take the job. A hardware startup with one prototype is stuck.
 
-For early‑stage hardware companies, the gap between a CAD model and a producible part is a costly black box. By offering a quick, data‑driven risk assessment, ZeroMOQ aims to shrink that gap, potentially saving startups weeks of iteration and thousands of rupees in tooling. The platform’s live demo at the fair let visitors watch ZIDCO assess sample designs in real time, a tangible proof point that could attract new paying customers and strategic partners.
+## Best Startup of the Year
 
-## What comes next for a team at this stage
+On 21 November, Vel Tech TBI named ZeroMOQ its Best Startup of the Year 2026 at the SAI Summit in Chennai. The numbers behind it are strong for a company that took its first paid order in July 2024. It has more than 40 paying customers across robotics, drones, automotive and medtech, and around 70% of them order again. For one drone startup, it delivered parts for 80+ drones in under two weeks.
 
-Having secured a foothold with a public demo, ZeroMOQ will likely face the classic post‑launch challenges: scaling the sales engine, tightening the feedback loop between customers and product, and hiring specialised talent (e.g., mechanical engineers and data scientists) to keep the scoring algorithms sharp. Process‑wise, the team will need to formalise onboarding for new clients, set up robust analytics to track usage, and invest in tooling that can handle a growing volume of design submissions without sacrificing speed.
+## ZIDCO, a score before you spend
 
-The next few months will be about turning the buzz from the trade fair into a repeatable revenue stream while building the internal scaffolding that lets a hardware‑focused startup move from prototype to a sustainable growth engine.
+In December, ZeroMOQ launched its platform at Products of PSG, an alumni-only exhibition at the CODISSIA Trade Fair Complex in Coimbatore that marks PSG's centenary. Co-founder Sriram is a PSG Tech alumnus. Visitors at its stall could watch ZIDCO check sample designs live.
+
+ZIDCO is ZeroMOQ's own manufacturability scoring engine. You upload a design, and it checks it against DFM rules on geometry, tolerances, materials and process limits, then gives one Manufacturability Score. One deal-breaking problem can override an otherwise good score, so a fatal flaw doesn't hide behind an average. It also flags issues and asks the design team questions. And it's grounded in ZeroMOQ's own order outcomes, not just textbook rules.
+
+## Why I like it
+
+Most hardware mistakes get found when the part comes out wrong and the tooling money is already spent. A tool that warns you before anyone cuts metal is exactly what I'd want if I were building a drone. The 70% repeat rate tells me customers feel the same.
 
 ## Sources
 
-- [ZeroMOQ Wins Best Startup of the Year 2026 at Vel Tech TBI](https://manufactur3dmag.com/zeromoq-best-startup-of-the-year-2026-vel-tech-tbi)
+- [ZeroMOQ Wins Best Startup of the Year 2026 at Vel Tech TBI (Manufactur3D)](https://manufactur3dmag.com/zeromoq-best-startup-of-the-year-2026-vel-tech-tbi)
+- [ZeroMOQ](https://zeromoq.com/)

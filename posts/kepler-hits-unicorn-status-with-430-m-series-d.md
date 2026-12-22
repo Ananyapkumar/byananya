@@ -1,19 +1,30 @@
-## big money for a space network
+## A $430M round for an internet in space
 
-I'm excited to share that Kepler, the Techstars-backed startup building a laser-linked optical network in orbit, just closed a $430 million Series D round. This new funding pushes the company past a $1 billion valuation, officially making it a unicorn. The investors weren't named in the brief, but the size of the round alone shows strong confidence that space-based connectivity will soon be a reality.
+Kepler Communications, a Toronto company founded in 2015, has raised a $430 million Series D. The round values it at more than $1 billion, so Kepler is now a unicorn. It's also by far its biggest raise. The Series C in 2023 was $92 million, and Kepler has now raised more than $650 million in total.
 
-## what they're building
+Georgian led the round. Canada's public lenders came in as well: the Canada Infrastructure Bank, Export Development Canada and the Business Development Bank of Canada, alongside investors like Costanoa Ventures, RRE Ventures and IA Ventures.
 
-The core idea is simple: connect satellites with laser links so data can hop across the sky at the speed of light, bypassing the bottlenecks of ground-based fiber. Kepler's technology promises lower latency for global internet traffic, especially in remote regions where laying cable is expensive. Telecoms and cloud providers have taken notice because they need a fast, reliable backhaul.
+## What Kepler actually does
 
-## why it matters for founders
+Satellites collect a lot of data, but most of them can only send it down when they pass over a ground station. Kepler is building a relay network in orbit. Its satellites pass data to each other with lasers, so it reaches the ground much faster. CEO and co-founder Mina Mitry describes the idea as "replicating the things of internet, but in space".
 
-Seeing a company that started in a 2016 accelerator raise a massive Series D a decade later reminds me that deep-tech bets can pay off, but they need patience and capital. Kepler's journey shows that solving a hard engineering problem can eventually attract mega-rounds once the market sees a clear use case. For founders, the lesson is to stay focused on a tangible value proposition, even if the timeline stretches over several years. Build something that solves a real bottleneck, and when the market catches up, the money will follow.
+This isn't a plan on a slide anymore. SpaceX launched Kepler's optical relay satellites in June, and Kepler started selling the service to customers in August.
 
-## a thought to carry forward
+## The numbers I'd look at
 
-Space is getting crowded, but Kepler's success suggests that the race is more about linking those rockets into a usable network. If you're building infrastructure that looks futuristic today, keep your eyes on the long game and the right backers. The sky might really be the limit.
+Mitry says customer growth is up ten times year over year, and the funding announcement reported tenfold revenue growth too. Kepler says this round pays for building out the network and, on its current plan, gets the company to break-even. He also told BetaKit they'll probably start raising again within six to 12 months.
+
+I like that he said it out loud. Space infrastructure eats money even when it works.
+
+## Why it matters
+
+Governments and defence customers want networks they can rely on, and that demand is pulling money into companies like Kepler. Three Canadian public lenders in one round says a lot about how seriously Canada takes it.
+
+Kepler had one small satellite in orbit in 2018. Eight years later it's running a laser network up there and selling it. If you're building slow, hard hardware, that's the timeline to remember.
 
 ## Sources
 
 - [Kepler Raises $430M Series D and Reaches Unicorn Status to Scale Real-Time Space Infrastructure](https://www.techstars.com/blog/startup-spotlight/kepler-raises-430m-series-d-and-reaches-unicorn-status-to-scale-real-time-space-infrastructure)
+- [Kepler secures $430m for expansion of its space-to-space internet network (DCD)](https://datacenterdynamics.com/en/news/kepler-secures-additional-430m-for-expansion-of-its-space-to-space-internet-network)
+- [Kepler Raises $430M Series D as Sovereign Demand Grows (Payload)](https://payloadspace.com/kepler-raises-430m-series-d-as-sovereign-demand-grows/)
+- [Kepler Raises $430M for Space Data Relay Infrastructure (Via Satellite)](https://www.satellitetoday.com/finance/2026/11/30/kepler-raises-430m-for-space-data-relay-infrastructure/)
